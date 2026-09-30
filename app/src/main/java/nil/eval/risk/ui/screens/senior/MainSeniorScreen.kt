@@ -59,7 +59,7 @@ fun MainSeniorScreen(navController: NavHostController) {
             modifier = Modifier
                 .size(60.dp)
                 .align(Alignment.BottomEnd)
-                .background(Color.Black.copy(alpha = 0.2f))
+                .background(Color.Black.copy(alpha = 0.05f))
         )
     }
 }

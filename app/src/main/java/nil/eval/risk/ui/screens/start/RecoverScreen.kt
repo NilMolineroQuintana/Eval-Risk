@@ -27,7 +27,7 @@ fun RecoverScreen(navController: NavController) {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(12.dp)
     ) {
         Text("Introduce el correo electrónico asociado a tu cuenta")
         OutlinedTextField(

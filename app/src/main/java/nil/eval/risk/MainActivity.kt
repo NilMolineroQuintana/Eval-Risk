@@ -4,13 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,6 +42,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import nil.eval.risk.ui.screens.cuidador.MainCuidadorScreen
 import nil.eval.risk.ui.screens.senior.MainSeniorScreen
 import nil.eval.risk.ui.screens.start.LoginScreen
 import nil.eval.risk.ui.screens.start.ModeScreen
@@ -57,13 +69,17 @@ fun MainApp() {
 
     val baseRoute = navBackStackEntry?.destination?.route?.substringBefore('/')
 
-    val routesWithTopBar = listOf("recover", "qr", "mainsenior")
+    val routesWithTopBar = listOf("recover", "mode", "qr", "mainsenior", "maincuidador")
     val showTopBar = baseRoute in routesWithTopBar
+
+    val routesWithBottomBar = listOf("maincuidador")
+    val showBottomBar = baseRoute in routesWithBottomBar
 
     Scaffold(
         topBar = {
             if (showTopBar) TopBar(navController)
         },
+        bottomBar = { if (showBottomBar) BottomBar(navController) },
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
         AppNavGraph(modifier = Modifier.padding(innerPadding), navController)
@@ -105,6 +121,9 @@ fun AppNavGraph(
             composable("mainsenior") {
                 MainSeniorScreen(navController)
             }
+            composable("maincuidador") {
+                MainCuidadorScreen(navController)
+            }
         }
     }
 }
@@ -142,6 +161,64 @@ fun TopBar(navController: NavHostController) {
 }
 
 @Composable
+fun BottomBar(navController: NavHostController) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .background(Color.LightGray)
+    ) {
+        BottomBarButton(
+            onClick = { },
+            ico = Icons.Filled.Notifications,
+            label = "Alertas",
+            modifier = Modifier.width(90.dp)
+        )
+        BottomBarButton(
+            onClick = { },
+            ico = Icons.Filled.LocationOn,
+            label = "Localización",
+            modifier = Modifier.width(90.dp)
+        )
+    }
+}
+
+@Composable
+fun BottomBarButton(
+    onClick: () -> Unit,
+    ico: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        modifier = modifier
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.size(40.dp)
+        ) {
+            Icon(
+                imageVector = ico,
+                contentDescription = label,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
 @Preview(showBackground = true)
 fun TopBarPreview() {
     TopBar(rememberNavController())
@@ -151,4 +228,10 @@ fun TopBarPreview() {
 @Preview(showBackground = true)
 fun MainAppPreview() {
     MainApp()
+}
+
+@Composable
+@Preview
+fun BottomBarPreview() {
+    BottomBar(rememberNavController())
 }

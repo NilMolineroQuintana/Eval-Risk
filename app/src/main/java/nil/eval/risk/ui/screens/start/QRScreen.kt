@@ -39,7 +39,7 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true) {
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .clickable(true) {
-                    if (senior) navController.navigate("mainsenior")
+                    if (senior) navController.navigate("mainsenior") else navController.navigate("maincuidador")
                 }
         ) {
 
