@@ -50,13 +50,29 @@ fun LoginScreen(navController: NavController) {
         )
 
         Button(
-            onClick = { /*TODO*/ }
+            onClick = {
+                navController.navigate("mode") {
+                    popUpTo("login") {
+                        inclusive = true
+                    }
+
+                    launchSingleTop = true
+                }
+            }
         ) {
             Text("Registrarse")
         }
 
         Button(
-            onClick = { /*TODO*/ }
+            onClick = {
+                navController.navigate("mode") {
+                    popUpTo("login") {
+                        inclusive = true
+                    }
+
+                    launchSingleTop = true
+                }
+            }
         ) {
             Text("Iniciar sesión")
         }
