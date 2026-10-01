@@ -42,7 +42,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import nil.eval.risk.ui.screens.cuidador.MainCuidadorScreen
+import nil.eval.risk.ui.screens.cuidador.AlertScreen
+import nil.eval.risk.ui.screens.cuidador.LocationScreen
 import nil.eval.risk.ui.screens.senior.MainSeniorScreen
 import nil.eval.risk.ui.screens.start.LoginScreen
 import nil.eval.risk.ui.screens.start.ModeScreen
@@ -62,18 +63,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class TopBarConfig(
+data class ScaffoldConfig(
     val title: String,
-    val canNavigateBack: Boolean = true
+    val canNavigateBack: Boolean = true,
+    val showBottomBar: Boolean = false
 )
 
-fun getTopBarConfig(route: String?): TopBarConfig? {
+fun getScaffoldConfig(route: String?): ScaffoldConfig? {
     return when (route) {
-        "recover"      -> TopBarConfig(title = "Recuperar contraseña", canNavigateBack = true)
-        "mode"         -> TopBarConfig(title = "Selección de modo", canNavigateBack = false)
-        "qr"           -> TopBarConfig(title = "", canNavigateBack = true)
-        "mainsenior"   -> TopBarConfig(title = "Senior", canNavigateBack = false)
-        "maincuidador" -> TopBarConfig(title = "Cuidador", canNavigateBack = false)
+        "recover"      -> ScaffoldConfig(title = "Recuperar contraseña",)
+        "mode"         -> ScaffoldConfig(title = "Selección de modo", canNavigateBack = false,)
+        "qr"           -> ScaffoldConfig(title = "",)
+        "mainsenior"   -> ScaffoldConfig(title = "Senior", canNavigateBack = false,)
+        "alerts" -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, showBottomBar = true)
+        "location" -> ScaffoldConfig(title = "Localización", canNavigateBack = false, showBottomBar = true)
         else           -> null
     }
 }
@@ -84,11 +87,7 @@ fun MainApp() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
 
     val baseRoute = navBackStackEntry?.destination?.route?.substringBefore('/')
-    val topBarConfig = getTopBarConfig(baseRoute)
-
-
-    val routesWithBottomBar = listOf("maincuidador")
-    val showBottomBar = baseRoute in routesWithBottomBar
+    val topBarConfig = getScaffoldConfig(baseRoute)
 
     Scaffold(
         topBar = {
@@ -96,7 +95,11 @@ fun MainApp() {
                 TopBar(navController, topBarConfig)
             }
         },
-        bottomBar = { if (showBottomBar) BottomBar(navController) },
+        bottomBar = {
+            if (topBarConfig?.showBottomBar == true) {
+                BottomBar(navController)
+            }
+        },
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
         AppNavGraph(modifier = Modifier.padding(innerPadding), navController)
@@ -138,15 +141,18 @@ fun AppNavGraph(
             composable("mainsenior") {
                 MainSeniorScreen(navController)
             }
-            composable("maincuidador") {
-                MainCuidadorScreen(navController)
+            composable("alerts") {
+                AlertScreen(navController)
+            }
+            composable("location") {
+                LocationScreen(navController)
             }
         }
     }
 }
 
 @Composable
-fun TopBar(navController: NavHostController, topBarConfig: TopBarConfig) {
+fun TopBar(navController: NavHostController, scaffoldConfig: ScaffoldConfig) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -157,7 +163,7 @@ fun TopBar(navController: NavHostController, topBarConfig: TopBarConfig) {
                 top = 48.dp
             )
     ) {
-        if (topBarConfig.canNavigateBack) {
+        if (scaffoldConfig.canNavigateBack) {
             IconButton(
                 onClick = {
                     navController.popBackStack()
@@ -170,10 +176,10 @@ fun TopBar(navController: NavHostController, topBarConfig: TopBarConfig) {
             }
         }
         Text(
-            topBarConfig.title,
+            scaffoldConfig.title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = if (!topBarConfig.canNavigateBack) Modifier.padding(start = 12.dp) else Modifier
+            modifier = if (!scaffoldConfig.canNavigateBack) Modifier.padding(start = 12.dp) else Modifier
         )
     }
 }
@@ -191,13 +197,17 @@ fun BottomBar(navController: NavHostController) {
             .background(Color.LightGray)
     ) {
         BottomBarButton(
-            onClick = { },
+            onClick = {
+                navController.navigate("alerts")
+            },
             ico = Icons.Filled.Notifications,
             label = "Alertas",
             modifier = Modifier.width(90.dp)
         )
         BottomBarButton(
-            onClick = { },
+            onClick = {
+                navController.navigate("location")
+            },
             ico = Icons.Filled.LocationOn,
             label = "Localización",
             modifier = Modifier.width(90.dp)
@@ -239,13 +249,13 @@ fun BottomBarButton(
 @Composable
 @Preview(showBackground = true)
 fun TopBarPreview() {
-    TopBar(rememberNavController(), TopBarConfig("Test", true))
+    TopBar(rememberNavController(), ScaffoldConfig("Test",))
 }
 
 @Composable
 @Preview(showBackground = true)
 fun TopBarNoBackPreview() {
-    TopBar(rememberNavController(), TopBarConfig("Test", false))
+    TopBar(rememberNavController(), ScaffoldConfig("Test", false,))
 }
 
 @Composable

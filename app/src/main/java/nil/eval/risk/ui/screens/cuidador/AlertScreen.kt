@@ -37,7 +37,7 @@ data class Alert(
 )
 
 @Composable
-fun MainCuidadorScreen(navController: NavHostController) {
+fun AlertScreen(navController: NavHostController) {
     val mockData = listOf(
         Alert("Prueba", "Lorem ipsum dolor sit amet consectetur adipiscing elit class felis faucibus duis est, aptent proin lobortis risus imperdiet curabitur dui convallis bibendum cubilia.", "XX:XX"),
         Alert("Emergencia", "Esto es una prueba de emergencia", "20:00"),
@@ -126,6 +126,6 @@ fun AlertTabPreview() {
 
 @Composable
 @Preview(showBackground = true)
-fun MainCuidadorScreenPreview() {
-    MainCuidadorScreen(rememberNavController())
+fun AlertScreenPreview() {
+    AlertScreen(rememberNavController())
 }
