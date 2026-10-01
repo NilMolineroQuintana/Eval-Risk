@@ -62,22 +62,39 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+data class TopBarConfig(
+    val title: String,
+    val canNavigateBack: Boolean = true
+)
+
+fun getTopBarConfig(route: String?): TopBarConfig? {
+    return when (route) {
+        "recover"      -> TopBarConfig(title = "Recuperar contraseña", canNavigateBack = true)
+        "mode"         -> TopBarConfig(title = "Selección de modo", canNavigateBack = false)
+        "qr"           -> TopBarConfig(title = "", canNavigateBack = true)
+        "mainsenior"   -> TopBarConfig(title = "Senior", canNavigateBack = false)
+        "maincuidador" -> TopBarConfig(title = "Cuidador", canNavigateBack = false)
+        else           -> null
+    }
+}
+
 @Composable
 fun MainApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
 
     val baseRoute = navBackStackEntry?.destination?.route?.substringBefore('/')
+    val topBarConfig = getTopBarConfig(baseRoute)
 
-    val routesWithTopBar = listOf("recover", "mode", "qr", "mainsenior", "maincuidador")
-    val showTopBar = baseRoute in routesWithTopBar
 
     val routesWithBottomBar = listOf("maincuidador")
     val showBottomBar = baseRoute in routesWithBottomBar
 
     Scaffold(
         topBar = {
-            if (showTopBar) TopBar(navController)
+            if (topBarConfig != null) {
+                TopBar(navController, topBarConfig)
+            }
         },
         bottomBar = { if (showBottomBar) BottomBar(navController) },
         modifier = Modifier.fillMaxSize()
@@ -129,33 +146,34 @@ fun AppNavGraph(
 }
 
 @Composable
-fun TopBar(navController: NavHostController) {
+fun TopBar(navController: NavHostController, topBarConfig: TopBarConfig) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .height(90.dp)
             .padding(
-                top = 48.dp,
-                start = 0.dp,
-                end = 0.dp,
-                bottom = 0.dp
+                top = 48.dp
             )
     ) {
-        IconButton(
-            onClick = {
-                navController.popBackStack()
+        if (topBarConfig.canNavigateBack) {
+            IconButton(
+                onClick = {
+                    navController.popBackStack()
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowBackIosNew,
+                    contentDescription = "Retroceder"
+                )
             }
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ArrowBackIosNew,
-                contentDescription = "Retroceder"
-            )
         }
         Text(
-            "Sample",
+            topBarConfig.title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
+            modifier = if (!topBarConfig.canNavigateBack) Modifier.padding(start = 12.dp) else Modifier
         )
     }
 }
@@ -221,7 +239,13 @@ fun BottomBarButton(
 @Composable
 @Preview(showBackground = true)
 fun TopBarPreview() {
-    TopBar(rememberNavController())
+    TopBar(rememberNavController(), TopBarConfig("Test", true))
+}
+
+@Composable
+@Preview(showBackground = true)
+fun TopBarNoBackPreview() {
+    TopBar(rememberNavController(), TopBarConfig("Test", false))
 }
 
 @Composable

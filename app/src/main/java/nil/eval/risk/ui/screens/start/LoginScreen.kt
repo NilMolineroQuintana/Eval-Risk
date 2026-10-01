@@ -52,7 +52,7 @@ fun LoginScreen(navController: NavController) {
         Button(
             onClick = {
                 navController.navigate("mode") {
-                    popUpTo("login") {
+                    popUpTo(0) {
                         inclusive = true
                     }
 
