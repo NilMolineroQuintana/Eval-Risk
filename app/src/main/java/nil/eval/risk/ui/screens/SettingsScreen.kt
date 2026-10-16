@@ -1,0 +1,233 @@
+package nil.eval.risk.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsScreen(navController: NavController) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Button(
+            onClick = {
+                navController.navigate("pin/change")
+            }
+        ) {
+            Text("Cambiar PIN")
+        }
+        Button(
+            onClick = {
+                navController.navigate("geofence")
+            }
+        ) {
+            Text("Cambiar geovalla")
+        }
+    }
+}
+
+@Composable
+fun PinScreen(navController: NavHostController, mode: String) {
+    var pin by remember { mutableStateOf("") }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        OutlinedTextField(
+            value = pin,
+            singleLine = true,
+            onValueChange = { pin = it },
+            label = { Text("PIN") }
+        )
+        Button(
+            onClick = {
+                val dest = when(mode) {
+                    "establish" -> "mainsenior"
+                    "enter" -> "settings"
+                    else -> null
+                }
+
+                if (dest != null) {
+                    navController.navigate(dest) {
+                        if (mode == "establish") {
+                            popUpTo(0)
+                        } else {
+                            popUpTo("pin/{mode}") { inclusive = true }
+                        }
+                    }
+                } else {
+                    navController.popBackStack()
+                }
+            }
+            ) {
+            Text("Cambiar PIN")
+        }
+    }
+}
+
+@Composable
+fun GeoFenceScreen(navController: NavHostController) {
+    var query by remember { mutableStateOf("") }
+    var radius by remember { mutableFloatStateOf(250f) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        SearchPanel(
+            modifier = Modifier.align(Alignment.BottomCenter),
+            query = query,
+            onQueryChange = { query = it },
+            radiusMeters = radius,
+            onRadiusChange = { radius = it },
+            onSave = {
+                navController.popBackStack()
+            },
+        )
+    }
+}
+
+@Composable
+fun SearchPanel(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    radiusMeters: Float,
+    onRadiusChange: (Float) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    radiusRange: ClosedFloatingPointRange<Float> = 0f..1000f,
+) {
+    Surface(
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(50),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    textAlign = TextAlign.Center,
+                ),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Buscar",
+                    )
+                },
+                placeholder = {
+                    Text(
+                        text = "Busca",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                },
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Slider(
+                    value = radiusMeters,
+                    onValueChange = onRadiusChange,
+                    valueRange = radiusRange,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${radiusMeters.roundToInt()} metros",
+                    modifier = Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            OutlinedButton(
+                onClick = onSave,
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                Text(
+                    text = "Guardar",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+@Preview(showBackground = true)
+fun SettingsScreenPreview() {
+    SettingsScreen(rememberNavController())
+}
+
+@Composable
+@Preview(showBackground = true)
+fun PinChangePreview() {
+    PinScreen(rememberNavController(), mode = "establish")
+}
+
+@Composable
+@Preview(showBackground = true)
+fun GeoFencePreview() {
+    GeoFenceScreen(rememberNavController())
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SearchPanelPreview() {
+    var query by remember { mutableStateOf("") }
+    var radius by remember { mutableFloatStateOf(250f) }
+
+    MaterialTheme {
+        SearchPanel(
+            query = query,
+            onQueryChange = { query = it },
+            radiusMeters = radius,
+            onRadiusChange = { radius = it },
+            onSave = { },
+        )
+    }
+}

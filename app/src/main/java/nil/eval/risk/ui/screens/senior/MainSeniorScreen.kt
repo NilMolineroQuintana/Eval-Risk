@@ -2,6 +2,7 @@ package nil.eval.risk.ui.screens.senior
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,13 @@ fun MainSeniorScreen(navController: NavHostController) {
                 .size(60.dp)
                 .align(Alignment.BottomEnd)
                 .background(Color.Black.copy(alpha = 0.05f))
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    onLongClick = {
+                        navController.navigate("pin/enter")
+                    },
+                    onClick = {}
+                )
         )
     }
 }

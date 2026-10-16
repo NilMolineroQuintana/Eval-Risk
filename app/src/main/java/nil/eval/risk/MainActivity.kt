@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -42,6 +43,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import nil.eval.risk.ui.screens.GeoFenceScreen
+import nil.eval.risk.ui.screens.PinScreen
+import nil.eval.risk.ui.screens.SettingsScreen
 import nil.eval.risk.ui.screens.cuidador.AlertScreen
 import nil.eval.risk.ui.screens.cuidador.LocationScreen
 import nil.eval.risk.ui.screens.senior.MainSeniorScreen
@@ -69,15 +73,32 @@ data class ScaffoldConfig(
     val showBottomBar: Boolean = false
 )
 
-fun getScaffoldConfig(route: String?): ScaffoldConfig? {
-    return when (route) {
-        "recover"      -> ScaffoldConfig(title = "Recuperar contraseña",)
-        "mode"         -> ScaffoldConfig(title = "Selección de modo", canNavigateBack = false,)
-        "qr"           -> ScaffoldConfig(title = "",)
-        "mainsenior"   -> ScaffoldConfig(title = "Senior", canNavigateBack = false,)
-        "alerts" -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, showBottomBar = true)
-        "location" -> ScaffoldConfig(title = "Localización", canNavigateBack = false, showBottomBar = true)
-        else           -> null
+fun getScaffoldConfig(entry: NavBackStackEntry?): ScaffoldConfig? {
+    val destination = entry?.destination ?: return null
+    val baseRoute = destination.route?.substringBefore('/')
+
+    return when (baseRoute) {
+        "recover"    -> ScaffoldConfig(title = "Recuperar contraseña")
+        "mode"       -> ScaffoldConfig(title = "Selección de modo", canNavigateBack = false)
+        "qr"         -> ScaffoldConfig(title = "")
+        "mainsenior" -> ScaffoldConfig(title = "Senior", canNavigateBack = false)
+        "alerts"     -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, showBottomBar = true)
+        "location"   -> ScaffoldConfig(title = "Localización", canNavigateBack = false, showBottomBar = true)
+        "settings"   -> ScaffoldConfig(title = "Ajustes", canNavigateBack = true)
+        "geofence"   -> ScaffoldConfig(title = "Geovalla", canNavigateBack = true)
+
+        "pin" -> {
+            val mode = entry.arguments?.getString("mode")?.lowercase()
+            val dynamicTitle = when (mode) {
+                "establish" -> "Crear PIN"
+                "change"    -> "Cambiar PIN"
+                "enter"     -> "Desbloquear"
+                else        -> "Seguridad PIN"
+            }
+            ScaffoldConfig(title = dynamicTitle, canNavigateBack = true)
+        }
+
+        else -> null
     }
 }
 
@@ -86,8 +107,7 @@ fun MainApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
 
-    val baseRoute = navBackStackEntry?.destination?.route?.substringBefore('/')
-    val topBarConfig = getScaffoldConfig(baseRoute)
+    val topBarConfig = getScaffoldConfig(navBackStackEntry)
 
     Scaffold(
         topBar = {
@@ -137,6 +157,22 @@ fun AppNavGraph(
             ) {
                 val isSenior = it.arguments?.getBoolean("senior") ?: true
                 QRScreen(navController, isSenior)
+            }
+            composable("settings") {
+                SettingsScreen(navController)
+            }
+            composable(
+                route = "pin/{mode}",
+                arguments = listOf(navArgument("mode") {
+                    type = NavType.StringType
+                    defaultValue = "establish"
+                })
+            ) {
+                val mode = it.arguments?.getString("mode") ?: ""
+                PinScreen(navController, mode)
+            }
+            composable("geofence") {
+                GeoFenceScreen(navController)
             }
             composable("mainsenior") {
                 MainSeniorScreen(navController)

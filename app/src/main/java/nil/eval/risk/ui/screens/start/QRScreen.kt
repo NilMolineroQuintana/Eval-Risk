@@ -39,7 +39,7 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true) {
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .clickable(true) {
-                    val dest = if (senior) "mainsenior" else "alerts"
+                    val dest = if (senior) "pin/establish" else "alerts"
                     navController.navigate(dest) {
                         popUpTo(0) {
                             inclusive = true
