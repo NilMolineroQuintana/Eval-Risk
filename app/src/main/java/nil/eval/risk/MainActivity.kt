@@ -43,6 +43,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dagger.hilt.android.AndroidEntryPoint
 import nil.eval.risk.ui.screens.GeoFenceScreen
 import nil.eval.risk.ui.screens.PinScreen
 import nil.eval.risk.ui.screens.SettingsScreen
@@ -55,6 +56,7 @@ import nil.eval.risk.ui.screens.start.QRScreen
 import nil.eval.risk.ui.screens.start.RecoverScreen
 import nil.eval.risk.ui.theme.EvalRiskTheme
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
