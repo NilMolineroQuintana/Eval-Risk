@@ -5,6 +5,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import nil.eval.risk.data.repository.AuthRepositoryImpl
+import nil.eval.risk.domain.interfaces.AuthRepository
 import javax.inject.Singleton
 
 @Module
@@ -16,4 +18,8 @@ object AppModule {
     fun provideFirebaseAuth(): FirebaseAuth =
         FirebaseAuth.getInstance()
 
+    @Provides
+    @Singleton
+    fun provideAuthRepository(auth: FirebaseAuth): AuthRepository =
+        AuthRepositoryImpl(auth)
 }
