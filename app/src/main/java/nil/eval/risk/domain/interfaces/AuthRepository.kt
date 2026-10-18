@@ -1,8 +1,10 @@
 package nil.eval.risk.domain.interfaces
 
+import nil.eval.risk.AppError
+
 interface AuthRepository {
-    fun registerUser(email: String, password: String)
-    fun loginUser(email: String, password: String)
+    suspend fun registerUser(email: String, password: String): AppError
+    suspend fun loginUser(email: String, password: String): AppError
+    suspend fun recoverPassword(email: String): AppError
     fun logout(): Boolean
-    fun isEmailVerified(): Boolean
 }
