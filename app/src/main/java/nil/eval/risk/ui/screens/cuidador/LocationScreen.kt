@@ -52,7 +52,6 @@ fun LocationScreen(navController: NavHostController) {
     ) {
         GeofenceMap(
             center = center,
-            radiusM = 250.0,
             modifier = mod
         )
         InfoBox(
@@ -104,26 +103,11 @@ fun InfoBox(accuracy: String, lastSeen: String, remainingBattery: Int, activity:
 @Composable
 fun GeofenceMap(
     center: Position,
-    radiusM: Double,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    fun granted() = ContextCompat.checkSelfPermission(
-        context, Manifest.permission.ACCESS_FINE_LOCATION
-    ) == PackageManager.PERMISSION_GRANTED
-
-    var hasPermission by remember { mutableStateOf(granted()) }
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { hasPermission = granted() }
-
     val camera = rememberCameraState(
         firstPosition = CameraPosition(target = center, zoom = 15.0)
     )
-    val locationState =
-        if (hasPermission) rememberUserLocationState(rememberDefaultLocationProvider()) else null
 
     Box(modifier) {
         MaplibreMap(
