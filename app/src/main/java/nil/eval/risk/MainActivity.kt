@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
 data class ScaffoldConfig(
     val title: String,
     val canNavigateBack: Boolean = true,
+    val canLogout: Boolean = false,
     val showBottomBar: Boolean = false
 )
 
@@ -84,8 +87,8 @@ fun getScaffoldConfig(entry: NavBackStackEntry?): ScaffoldConfig? {
         "mode"       -> ScaffoldConfig(title = "Selección de modo", canNavigateBack = false)
         "qr"         -> ScaffoldConfig(title = "")
         "mainsenior" -> ScaffoldConfig(title = "Senior", canNavigateBack = false)
-        "alerts"     -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, showBottomBar = true)
-        "location"   -> ScaffoldConfig(title = "Localización", canNavigateBack = false, showBottomBar = true)
+        "alerts"     -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, canLogout = true, showBottomBar = true)
+        "location"   -> ScaffoldConfig(title = "Localización", canNavigateBack = false, canLogout = true, showBottomBar = true)
         "settings"   -> ScaffoldConfig(title = "Ajustes", canNavigateBack = true)
         "geofence"   -> ScaffoldConfig(title = "Geovalla", canNavigateBack = true)
 
@@ -196,9 +199,9 @@ fun TopBar(navController: NavHostController, scaffoldConfig: ScaffoldConfig) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(90.dp)
             .padding(
-                top = 48.dp
+                top = 48.dp,
+                bottom = 16.dp
             )
     ) {
         if (scaffoldConfig.canNavigateBack) {
@@ -219,6 +222,22 @@ fun TopBar(navController: NavHostController, scaffoldConfig: ScaffoldConfig) {
             fontWeight = FontWeight.Bold,
             modifier = if (!scaffoldConfig.canNavigateBack) Modifier.padding(start = 12.dp) else Modifier
         )
+        if (scaffoldConfig.canLogout) {
+            Spacer(modifier = Modifier.weight(1f))
+
+            IconButton(
+                onClick = {
+                    navController.navigate("login") {
+                        popUpTo(0)
+                    }
+                }
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = "Cerrar sesión"
+                )
+            }
+        }
     }
 }
 
