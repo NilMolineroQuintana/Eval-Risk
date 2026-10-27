@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.firebase.auth)
     implementation(libs.hilt.android)
+    implementation(libs.maplibre.compose)
+    implementation(libs.play.services.location)
     implementation(platform(libs.firebase.bom))
     implementation(libs.androidx.hilt.navigation.compose)
     ksp(libs.hilt.android.compiler)

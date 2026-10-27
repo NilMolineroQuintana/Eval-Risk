@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import nil.eval.risk.ui.screens.cuidador.GeofenceMap
+import org.maplibre.spatialk.geojson.Position
 import kotlin.math.roundToInt
 
 @Composable
@@ -101,10 +103,16 @@ fun PinScreen(navController: NavHostController, mode: String) {
 
 @Composable
 fun GeoFenceScreen(navController: NavHostController) {
+    val mod = Modifier.fillMaxSize()
     var query by remember { mutableStateOf("") }
     var radius by remember { mutableFloatStateOf(250f) }
+    val center = Position(longitude = 1.2, latitude = 41.6)
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = mod) {
+        GeofenceMap(
+            center = center,
+            modifier = mod
+        )
         SearchPanel(
             modifier = Modifier.align(Alignment.BottomCenter),
             query = query,

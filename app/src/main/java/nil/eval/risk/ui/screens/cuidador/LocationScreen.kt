@@ -1,27 +1,59 @@
 package nil.eval.risk.ui.screens.cuidador
 
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.rememberCameraState
+import org.maplibre.compose.location.rememberDefaultLocationProvider
+import org.maplibre.compose.location.rememberUserLocationState
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Position
+import android.Manifest
+import androidx.compose.material.icons.filled.MyLocation
+import org.maplibre.compose.map.MapOptions
+import org.maplibre.compose.map.OrnamentOptions
 
 @Composable
 fun LocationScreen(navController: NavHostController) {
+    val mod = Modifier.fillMaxSize()
+
+    val center = Position(longitude = 1.2, latitude = 41.6)
+
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = mod
     ) {
+        GeofenceMap(
+            center = center,
+            modifier = mod
+        )
         InfoBox(
             "1m",
             "12:00",
@@ -65,6 +97,30 @@ fun InfoBox(accuracy: String, lastSeen: String, remainingBattery: Int, activity:
                 style = textStyle
             )
         }
+    }
+}
+
+@Composable
+fun GeofenceMap(
+    center: Position,
+    modifier: Modifier = Modifier
+) {
+    val camera = rememberCameraState(
+        firstPosition = CameraPosition(target = center, zoom = 15.0)
+    )
+
+    Box(modifier) {
+        MaplibreMap(
+            modifier = Modifier.fillMaxSize(),
+            baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+            cameraState = camera,
+            options = MapOptions(
+                ornamentOptions = OrnamentOptions(
+                    isLogoEnabled = false,
+                    isAttributionEnabled = true
+                )
+            )
+        )
     }
 }
 
