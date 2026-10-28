@@ -61,6 +61,7 @@ fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltVie
         } else if (uiState is AuthUiState.Error) {
             val message = (uiState as AuthUiState.Error).message
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            viewModel.resetUiState()
         }
     }
 

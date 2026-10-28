@@ -18,9 +18,30 @@ sealed interface AuthUiState {
     data class Error(val message: String) : AuthUiState
 }
 
+
+
 fun String.isValidEmail(): Boolean {
     val emailRegex = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$".toRegex()
     return matches(emailRegex)
+}
+
+fun String.isValidPassword(): Boolean {
+    return length >= 8
+}
+
+fun checks(email: String, password: String, isRegister: Boolean = false): AuthUiState.Error? {
+    if (email.isEmpty() || password.isEmpty()) {
+        return AuthUiState.Error(AppError.MissingFields.message)
+    }
+
+    if (!email.isValidEmail()) {
+        return AuthUiState.Error(AppError.Auth.WrongFormatEmail.message)
+    }
+
+    if (isRegister && !password.isValidPassword()) {
+        return AuthUiState.Error(AppError.Auth.WeakPassword.message)
+    }
+    return null
 }
 
 @HiltViewModel
@@ -31,20 +52,15 @@ class AuthViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    fun resetUiState() {
+        _uiState.value = AuthUiState.Idle
+    }
+
     fun registerUser(email: String, password: String) {
 
-        if (email.isEmpty() || password.isEmpty()) {
-            _uiState.value = AuthUiState.Error(AppError.MissingFields.message)
-            return
-        }
-
-        if (!email.isValidEmail()) {
-            _uiState.value = AuthUiState.Error(AppError.Auth.WrongFormat.message)
-            return
-        }
-
-        if (password.length < 8) {
-            _uiState.value = AuthUiState.Error(AppError.Auth.WeakPassword.message)
+        val check = checks(email, password, true)
+        if (check != null) {
+            _uiState.value = check
             return
         }
 
@@ -62,8 +78,9 @@ class AuthViewModel @Inject constructor(
     }
 
     fun loginUser(email: String, password: String) {
-        if (!email.isValidEmail()) {
-            _uiState.value = AuthUiState.Error(AppError.Auth.WrongFormat.message)
+        val check = checks(email, password)
+        if (check != null) {
+            _uiState.value = check
             return
         }
 
@@ -86,7 +103,7 @@ class AuthViewModel @Inject constructor(
 
     fun recoverPassword(email: String) {
         if (!email.isValidEmail()) {
-            _uiState.value = AuthUiState.Error(AppError.Auth.WrongFormat.message)
+            _uiState.value = AuthUiState.Error(AppError.Auth.WrongFormatEmail.message)
             return
         }
 
