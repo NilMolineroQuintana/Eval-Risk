@@ -35,12 +35,13 @@ fun MainSeniorScreen(navController: NavHostController) {
     Box (modifier = Modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
             modifier = Modifier.fillMaxSize()
         ) {
             Icon(
                 imageVector = if (connected) Icons.Filled.CloudQueue else Icons.Filled.CloudOff,
                 contentDescription = if (connected) "Conectado" else "Desconectado",
+                tint = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .size(240.dp)
                     .clickable(
@@ -53,13 +54,14 @@ fun MainSeniorScreen(navController: NavHostController) {
 
             Text(
                 if (connected) "Estás conectado" else "No estás conectado",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
             )
         }
+        // Zona oculta (esquina superior derecha) para entrar a ajustes con pulsación larga
         Box(
             modifier = Modifier
                 .size(60.dp)
-                .align(Alignment.BottomEnd)
+                .align(Alignment.TopEnd)
                 .background(Color.Black.copy(alpha = 0.05f))
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },

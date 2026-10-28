@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -26,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,22 +42,34 @@ import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(navController: NavController) {
+    val shape = RoundedCornerShape(12.dp)
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize()
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
     ) {
-        Button(
+        FilledTonalButton(
+            shape = shape,
             onClick = {
                 navController.navigate("pin/change")
-            }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Text("Cambiar PIN")
         }
-        Button(
+        FilledTonalButton(
+            shape = shape,
             onClick = {
                 navController.navigate("geofence")
-            }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Text("Cambiar geovalla")
         }
@@ -63,19 +79,33 @@ fun SettingsScreen(navController: NavController) {
 @Composable
 fun PinScreen(navController: NavHostController, mode: String) {
     var pin by remember { mutableStateOf("") }
+    val shape = RoundedCornerShape(12.dp)
+
+    val buttonText = when (mode) {
+        "establish" -> "Establecer"
+        "enter" -> "Entrar"
+        else -> "Cambiar"
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize()
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
     ) {
         OutlinedTextField(
             value = pin,
             singleLine = true,
+            shape = shape,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             onValueChange = { pin = it },
-            label = { Text("PIN") }
+            label = { Text("PIN") },
+            modifier = Modifier.fillMaxWidth()
         )
         Button(
+            shape = shape,
             onClick = {
                 val dest = when(mode) {
                     "establish" -> "mainsenior"
@@ -94,9 +124,12 @@ fun PinScreen(navController: NavHostController, mode: String) {
                 } else {
                     navController.popBackStack()
                 }
-            }
-            ) {
-            Text("Cambiar PIN")
+            },
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(52.dp)
+        ) {
+            Text(buttonText)
         }
     }
 }
@@ -111,6 +144,7 @@ fun GeoFenceScreen(navController: NavHostController) {
     Box(modifier = mod) {
         GeofenceMap(
             center = center,
+            radiusMeters = radius,
             modifier = mod
         )
         SearchPanel(
@@ -191,14 +225,16 @@ fun SearchPanel(
                 )
             }
 
-            OutlinedButton(
+            Button(
                 onClick = onSave,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(48.dp)
             ) {
                 Text(
                     text = "Guardar",
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 32.dp),
                 )
             }
         }

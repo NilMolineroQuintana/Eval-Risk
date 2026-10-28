@@ -31,15 +31,24 @@ import androidx.navigation.compose.rememberNavController
 
 @Composable
 fun ModeScreen(navController: NavHostController) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
         modifier = Modifier
             .fillMaxSize()
             .offset(y = (-24).dp)
     ) {
-        ModeButton(ico = Icons.Filled.Elderly, title = "Senior", contentDescription = "Icono de persona mayor", color = MaterialTheme.colorScheme.primaryContainer, onClick = { navController.navigate("qr/true")})
-        ModeButton(ico = Icons.Filled.Man, title = "Cuidador", contentDescription = "Icono de cuidador", color = MaterialTheme.colorScheme.secondaryContainer, onClick = { navController.navigate("qr/false")})
+        Text(
+            "¿Quién eres?",
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally)
+        ) {
+            ModeButton(ico = Icons.Filled.Elderly, title = "Senior", contentDescription = "Icono de persona mayor", color = MaterialTheme.colorScheme.primaryContainer, onClick = { navController.navigate("qr/true")})
+            ModeButton(ico = Icons.Filled.Man, title = "Cuidador", contentDescription = "Icono de cuidador", color = MaterialTheme.colorScheme.secondaryContainer, onClick = { navController.navigate("qr/false")})
+        }
     }
 }
 
@@ -57,8 +66,8 @@ fun ModeButton(ico: ImageVector, title: String, contentDescription: String, colo
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(120.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .size(136.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(color)
                 .clickable(true) { onClick() }
         ) {
@@ -67,7 +76,7 @@ fun ModeButton(ico: ImageVector, title: String, contentDescription: String, colo
                 contentDescription = contentDescription,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp)
+                    .padding(28.dp)
             )
         }
     }

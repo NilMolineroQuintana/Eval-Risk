@@ -12,15 +12,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -57,6 +61,7 @@ import nil.eval.risk.ui.screens.start.ModeScreen
 import nil.eval.risk.ui.screens.start.QRScreen
 import nil.eval.risk.ui.screens.start.RecoverScreen
 import nil.eval.risk.ui.theme.EvalRiskTheme
+import nil.eval.risk.ui.viewmodels.AuthViewModel
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -75,7 +80,8 @@ data class ScaffoldConfig(
     val title: String,
     val canNavigateBack: Boolean = true,
     val canLogout: Boolean = false,
-    val showBottomBar: Boolean = false
+    val showBottomBar: Boolean = false,
+    val showDivider: Boolean = false
 )
 
 fun getScaffoldConfig(entry: NavBackStackEntry?): ScaffoldConfig? {
@@ -83,24 +89,24 @@ fun getScaffoldConfig(entry: NavBackStackEntry?): ScaffoldConfig? {
     val baseRoute = destination.route?.substringBefore('/')
 
     return when (baseRoute) {
-        "recover"    -> ScaffoldConfig(title = "Recuperar contraseña")
-        "mode"       -> ScaffoldConfig(title = "Selección de modo", canNavigateBack = false)
+        "recover"    -> ScaffoldConfig(title = "")
         "qr"         -> ScaffoldConfig(title = "")
         "mainsenior" -> ScaffoldConfig(title = "Senior", canNavigateBack = false)
         "alerts"     -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, canLogout = true, showBottomBar = true)
-        "location"   -> ScaffoldConfig(title = "Localización", canNavigateBack = false, canLogout = true, showBottomBar = true)
-        "settings"   -> ScaffoldConfig(title = "Ajustes", canNavigateBack = true)
-        "geofence"   -> ScaffoldConfig(title = "Geovalla", canNavigateBack = true)
+        "location"   -> ScaffoldConfig(title = "Localización", canNavigateBack = false, canLogout = true, showBottomBar = true, showDivider = true)
+        "settings"   -> ScaffoldConfig(title = "Configuración", canNavigateBack = true)
+        "geofence"   -> ScaffoldConfig(title = "Cambiar geovalla", canNavigateBack = true, showDivider = true)
 
         "pin" -> {
             val mode = entry.arguments?.getString("mode")?.lowercase()
             val dynamicTitle = when (mode) {
-                "establish" -> "Crear PIN"
+                "establish" -> "Establecer PIN"
                 "change"    -> "Cambiar PIN"
-                "enter"     -> "Desbloquear"
+                "enter"     -> "Configuración"
                 else        -> "Seguridad PIN"
             }
-            ScaffoldConfig(title = dynamicTitle, canNavigateBack = true)
+            // Al establecer el PIN no hay a dónde volver (viene de la vinculación con popUpTo(0))
+            ScaffoldConfig(title = dynamicTitle, canNavigateBack = mode != "establish")
         }
 
         else -> null
@@ -193,81 +199,94 @@ fun AppNavGraph(
 }
 
 @Composable
-fun TopBar(navController: NavHostController, scaffoldConfig: ScaffoldConfig) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                top = 48.dp,
-                bottom = 16.dp
-            )
-    ) {
-        if (scaffoldConfig.canNavigateBack) {
-            IconButton(
-                onClick = {
-                    navController.popBackStack()
+fun TopBar(navController: NavHostController, scaffoldConfig: ScaffoldConfig, viewModel: AuthViewModel = hiltViewModel()) {
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(vertical = 8.dp)
+        ) {
+            if (scaffoldConfig.canNavigateBack) {
+                IconButton(
+                    onClick = {
+                        navController.popBackStack()
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ArrowBackIosNew,
+                        contentDescription = "Retroceder"
+                    )
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowBackIosNew,
-                    contentDescription = "Retroceder"
-                )
+            }
+            Text(
+                scaffoldConfig.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = if (!scaffoldConfig.canNavigateBack) Modifier.padding(start = 16.dp) else Modifier
+            )
+            if (scaffoldConfig.canLogout) {
+                Spacer(modifier = Modifier.weight(1f))
+
+                IconButton(
+                    onClick = {
+                        viewModel.logout()
+                        navController.navigate("login") {
+                            popUpTo(0)
+                        }
+                    }
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = "Cerrar sesión"
+                    )
+                }
             }
         }
-        Text(
-            scaffoldConfig.title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = if (!scaffoldConfig.canNavigateBack) Modifier.padding(start = 12.dp) else Modifier
-        )
-        if (scaffoldConfig.canLogout) {
-            Spacer(modifier = Modifier.weight(1f))
-
-            IconButton(
-                onClick = {
-                    navController.navigate("login") {
-                        popUpTo(0)
-                    }
-                }
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = "Cerrar sesión"
-                )
-            }
+        if (scaffoldConfig.showDivider) {
+            HorizontalDivider()
         }
     }
 }
 
 @Composable
 fun BottomBar(navController: NavHostController) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
     Row(
-        horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .navigationBarsPadding()
             .padding(horizontal = 12.dp)
+            .height(80.dp)
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(Color.LightGray)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         BottomBarButton(
             onClick = {
-                navController.navigate("alerts")
+                navController.navigate("alerts") {
+                    launchSingleTop = true
+                }
             },
             ico = Icons.Filled.Notifications,
             label = "Alertas",
-            modifier = Modifier.width(90.dp)
+            selected = currentRoute == "alerts",
+            modifier = Modifier.weight(1f)
         )
         BottomBarButton(
             onClick = {
-                navController.navigate("location")
+                navController.navigate("location") {
+                    launchSingleTop = true
+                }
             },
             ico = Icons.Filled.LocationOn,
             label = "Localización",
-            modifier = Modifier.width(90.dp)
+            selected = currentRoute == "location",
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -277,28 +296,33 @@ fun BottomBarButton(
     onClick: () -> Unit,
     ico: ImageVector,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         modifier = modifier
     ) {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
         ) {
             Icon(
                 imageVector = ico,
                 contentDescription = label,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(4.dp)
+                    .padding(10.dp)
             )
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
     }
 }

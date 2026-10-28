@@ -2,6 +2,7 @@ package nil.eval.risk.ui.screens.cuidador
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,13 +10,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -45,24 +50,30 @@ fun AlertScreen(navController: NavHostController) {
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 16.dp)
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
         ) {
             for (alert in mockData) {
                 AlertTab(alert)
             }
         }
-        Button(
-            onClick = { /*TODO*/ }
+        OutlinedButton(
+            shape = RoundedCornerShape(12.dp),
+            onClick = { /*TODO*/ },
+            modifier = Modifier.padding(vertical = 12.dp)
         ) {
-            Text("Limpiar")
+            Text(
+                "Limpiar",
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         }
     }
 }
@@ -71,30 +82,35 @@ fun AlertScreen(navController: NavHostController) {
 fun AlertTab(alert: Alert) {
     var expanded by remember { mutableStateOf(false) }
     var canExpand by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(16.dp)
 
     Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(10.dp)
             .animateContentSize()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(enabled = canExpand) {
                 expanded = !expanded
             }
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Top,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Top),
             modifier = Modifier.weight(1f)
         ) {
             Text(
                 alert.title,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = alert.description,
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 2,
                 onTextLayout = { textLayoutResult ->
                     if (!expanded) {
@@ -107,11 +123,16 @@ fun AlertTab(alert: Alert) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(alert.time)
+            Text(
+                alert.time,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (canExpand) {
                 Icon(
                     imageVector = if (!expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                    contentDescription = if (!expanded) "Expandir" else "Contraer"
+                    contentDescription = if (!expanded) "Expandir" else "Contraer",
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }

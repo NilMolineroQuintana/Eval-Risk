@@ -52,7 +52,8 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun logout(): Boolean {
-        TODO("Not yet implemented")
+    override fun logout(): AppError {
+        firebaseAuth.signOut()
+        return AppError.Ok
     }
 }
