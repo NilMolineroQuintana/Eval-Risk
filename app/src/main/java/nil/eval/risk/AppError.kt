@@ -11,4 +11,8 @@ sealed class AppError(open val message: String) {
         object InvalidCredentials : Auth("El correo o la contraseña son incorrectos.")
         object WrongFormatEmail : Auth("El formato del correo electrónico es incorrecto.")
     }
+
+    sealed class Location(override val message: String) : AppError(message) {
+        object NotFound : Location("No se ha encontrado la ubicación.")
+    }
 }

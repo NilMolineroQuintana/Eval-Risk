@@ -10,7 +10,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import nil.eval.risk.data.EvalDatabase
 import nil.eval.risk.data.repository.AuthRepositoryImpl
+import nil.eval.risk.data.repository.LocationRepositoryImpl
 import nil.eval.risk.domain.interfaces.AuthRepository
+import nil.eval.risk.domain.interfaces.LocationRepository
 import javax.inject.Singleton
 
 @Module
@@ -26,6 +28,11 @@ object AppModule {
     @Singleton
     fun provideAuthRepository(auth: FirebaseAuth): AuthRepository =
         AuthRepositoryImpl(auth)
+
+    @Provides
+    @Singleton
+    fun provideLocationRepository(): LocationRepository =
+        LocationRepositoryImpl()
 
     @Provides
     @Singleton

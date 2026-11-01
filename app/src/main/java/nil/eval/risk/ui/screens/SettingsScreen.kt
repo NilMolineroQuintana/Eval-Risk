@@ -1,5 +1,6 @@
 package nil.eval.risk.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,20 +8,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,15 +33,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import nil.eval.risk.ui.screens.cuidador.GeofenceMap
+import nil.eval.risk.ui.viewmodels.GeofenceUiState
+import nil.eval.risk.ui.viewmodels.GeofenceViewModel
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.rememberCameraState
 import org.maplibre.spatialk.geojson.Position
 import kotlin.math.roundToInt
 
@@ -107,7 +121,7 @@ fun PinScreen(navController: NavHostController, mode: String) {
         Button(
             shape = shape,
             onClick = {
-                val dest = when(mode) {
+                val dest = when (mode) {
                     "establish" -> "mainsenior"
                     "enter" -> "settings"
                     else -> null
@@ -135,27 +149,56 @@ fun PinScreen(navController: NavHostController, mode: String) {
 }
 
 @Composable
-fun GeoFenceScreen(navController: NavHostController) {
-    val mod = Modifier.fillMaxSize()
+fun GeoFenceScreen(
+    navController: NavHostController,
+    vm: GeofenceViewModel = hiltViewModel()
+) {
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var radius by remember { mutableFloatStateOf(250f) }
+
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val center = Position(longitude = 1.2, latitude = 41.6)
 
-    Box(modifier = mod) {
+    val camera = rememberCameraState(
+        firstPosition = CameraPosition(target = center, zoom = 15.0)
+    )
+
+    LaunchedEffect(uiState) {
+        when (val state = uiState) {
+            is GeofenceUiState.Success -> {
+                camera.animateTo(CameraPosition(target = state.position, zoom = 15.0))
+                vm.resetUiState()
+            }
+            is GeofenceUiState.Error -> {
+                Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
+                vm.resetUiState()
+            }
+            else -> Unit
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
         GeofenceMap(
             center = center,
             radiusMeters = radius,
-            modifier = mod
+            camera = camera,
+            modifier = Modifier.fillMaxSize()
         )
         SearchPanel(
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .imePadding(),
             query = query,
             onQueryChange = { query = it },
+            onSearch = {
+                focusManager.clearFocus()
+                vm.search(query)
+            },
             radiusMeters = radius,
             onRadiusChange = { radius = it },
-            onSave = {
-                navController.popBackStack()
-            },
+            onSave = { navController.popBackStack() },
         )
     }
 }
@@ -164,6 +207,7 @@ fun GeoFenceScreen(navController: NavHostController) {
 fun SearchPanel(
     query: String,
     onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
     radiusMeters: Float,
     onRadiusChange: (Float) -> Unit,
     onSave: () -> Unit,
@@ -192,11 +236,15 @@ fun SearchPanel(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     textAlign = TextAlign.Center,
                 ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Buscar",
-                    )
+                    IconButton(onClick = onSearch) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Buscar",
+                        )
+                    }
                 },
                 placeholder = {
                     Text(
@@ -253,12 +301,6 @@ fun PinChangePreview() {
     PinScreen(rememberNavController(), mode = "establish")
 }
 
-@Composable
-@Preview(showBackground = true)
-fun GeoFencePreview() {
-    GeoFenceScreen(rememberNavController())
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun SearchPanelPreview() {
@@ -269,6 +311,7 @@ private fun SearchPanelPreview() {
         SearchPanel(
             query = query,
             onQueryChange = { query = it },
+            onSearch = { },
             radiusMeters = radius,
             onRadiusChange = { radius = it },
             onSave = { },

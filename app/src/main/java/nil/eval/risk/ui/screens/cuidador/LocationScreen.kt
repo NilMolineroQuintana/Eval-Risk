@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraState
 import org.maplibre.compose.camera.rememberCameraState
 import org.maplibre.compose.map.MapOptions
 import org.maplibre.compose.map.MaplibreMap
@@ -108,13 +109,11 @@ fun InfoRow(label: String, value: String) {
 fun GeofenceMap(
     center: Position,
     modifier: Modifier = Modifier,
-    radiusMeters: Float = 250f
-) {
-    val camera = rememberCameraState(
+    radiusMeters: Float = 250f,
+    camera: CameraState = rememberCameraState(
         firstPosition = CameraPosition(target = center, zoom = 15.0)
     )
-
-    // Escala real del mapa (la misma que usa la barra de escala), así el círculo coincide con los metros
+) {
     val metersPerDp = camera.metersPerDpAtTarget
     val radiusDp = if (metersPerDp > 0.0) (radiusMeters / metersPerDp).dp else 0.dp
 
