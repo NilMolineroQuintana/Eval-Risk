@@ -1,0 +1,13 @@
+package nil.eval.risk.domain.model
+
+data class ContextSnapshot(
+    val id: Long = 0,
+    val distance: Float,
+    val outTimestamp: Long,
+    val timestamp: Long,
+    val activity: String,
+    val speed: Float,
+    val batteryLevel: Int,
+    val idleTime: Long,
+    val gpsAccuracy: Float,
+)
