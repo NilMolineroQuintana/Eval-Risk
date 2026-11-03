@@ -5,11 +5,18 @@ sealed class AppError(open val message: String) {
     object MissingFields : AppError("Faltan campos obligatorios.")
     object Network: AppError("No hay conexión a internet.")
     object Unknown : AppError("Ha ocurrido un error desconocido.")
+    object NotLoggedIn : AppError("No hay ninguna sesión iniciada.")
     sealed class Auth(override val message: String) : AppError(message) {
         object UserAlreadyExists : Auth("Este usuario ya se encuentra registrado.")
         object WeakPassword : Auth("La contraseña debe tener al menos 8 caracteres.")
         object InvalidCredentials : Auth("El correo o la contraseña son incorrectos.")
         object WrongFormatEmail : Auth("El formato del correo electrónico es incorrecto.")
+    }
+
+    sealed class User(override val message: String) : AppError(message) {
+        object InvalidPin : User("El PIN debe tener entre 4 y 6 dígitos.")
+        object WrongPin : User("El PIN es incorrecto.")
+        object LoadFailed : User("No se ha podido cargar la configuración del usuario.")
     }
 
     sealed class Location(override val message: String) : AppError(message) {

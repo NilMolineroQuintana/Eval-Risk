@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nil.eval.risk.AppError
 import nil.eval.risk.domain.interfaces.AuthRepository
+import nil.eval.risk.domain.interfaces.UserRepository
+import nil.eval.risk.domain.model.UserConfig
 
 sealed interface AuthUiState {
     object Idle : AuthUiState
@@ -46,7 +48,8 @@ fun checks(email: String, password: String, isRegister: Boolean = false): AuthUi
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
@@ -70,6 +73,7 @@ class AuthViewModel @Inject constructor(
             val result = authRepository.registerUser(email, password)
 
             _uiState.value = if (result == AppError.Ok) {
+                userRepository.clearLocalConfig()
                 AuthUiState.Success
             } else {
                 AuthUiState.Error(result.message)
@@ -90,6 +94,7 @@ class AuthViewModel @Inject constructor(
             val result = authRepository.loginUser(email, password)
 
             _uiState.value = if (result == AppError.Ok) {
+                userRepository.clearLocalConfig()
                 AuthUiState.Success
             } else {
                 AuthUiState.Error(result.message)
@@ -97,7 +102,21 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun resolveStartDestination(onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            val config = if (authRepository.isLoggedIn()) userRepository.getUserConfig() else null
+            val dest = when {
+                config == null -> "login"
+                config.mode == UserConfig.MODE_SENIOR -> if (config.pin != null) "mainsenior" else "qr/true"
+                config.mode == UserConfig.MODE_CUIDADOR -> "alerts"
+                else -> "mode"
+            }
+            onResult(dest)
+        }
+    }
+
     fun logout() {
+        userRepository.clearLocalConfig()
         authRepository.logout()
     }
 

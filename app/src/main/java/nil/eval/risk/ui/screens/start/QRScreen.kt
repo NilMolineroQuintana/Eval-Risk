@@ -1,5 +1,6 @@
 package nil.eval.risk.ui.screens.start
 
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,12 +35,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import nil.eval.risk.domain.model.UserConfig
+import nil.eval.risk.ui.viewmodels.UserUiState
+import nil.eval.risk.ui.viewmodels.UserViewModel
 
 fun navigate(navController: NavHostController, senior: Boolean) {
     val dest = if (senior) "pin/establish" else "alerts"
@@ -51,11 +59,26 @@ fun navigate(navController: NavHostController, senior: Boolean) {
 }
 
 @Composable
-fun QRScreen(navController: NavHostController, senior: Boolean = true) {
+fun QRScreen(navController: NavHostController, senior: Boolean = true, viewModel: UserViewModel = hiltViewModel()) {
     val code = 123456
     var codeInput by remember { mutableStateOf("") }
     var qrmode by remember { mutableStateOf(true) }
     val shape = RoundedCornerShape(12.dp)
+
+    val mode = if (senior) UserConfig.MODE_SENIOR else UserConfig.MODE_CUIDADOR
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState) {
+        if (uiState is UserUiState.Success) {
+            viewModel.resetUiState()
+            navigate(navController, senior)
+        } else if (uiState is UserUiState.Error) {
+            val message = (uiState as UserUiState.Error).message
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            viewModel.resetUiState()
+        }
+    }
 
     val title = when {
         senior -> "Escanea para vincular al senior"
@@ -92,7 +115,7 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true) {
                         .background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                         .clickable(true) {
-                            navigate(navController, senior)
+                            viewModel.saveMode(mode)
                         }
                 ) {
                     Icon(
@@ -107,7 +130,7 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true) {
                     modifier = Modifier
                         .size(240.dp)
                         .clickable(true) {
-                            navigate(navController, senior)
+                            viewModel.saveMode(mode)
                         }
                 )
             }
@@ -124,7 +147,7 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true) {
             Button(
                 shape = shape,
                 onClick = {
-                    navigate(navController, senior)
+                    viewModel.saveMode(mode)
                 },
                 modifier = Modifier
                     .fillMaxWidth(0.8f)

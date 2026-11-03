@@ -1,8 +1,10 @@
 package nil.eval.risk
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.room.Room
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -11,8 +13,11 @@ import dagger.hilt.components.SingletonComponent
 import nil.eval.risk.data.EvalDatabase
 import nil.eval.risk.data.repository.AuthRepositoryImpl
 import nil.eval.risk.data.repository.LocationRepositoryImpl
+import nil.eval.risk.data.repository.PreferencesManager
+import nil.eval.risk.data.repository.UserRepositoryImpl
 import nil.eval.risk.domain.interfaces.AuthRepository
 import nil.eval.risk.domain.interfaces.LocationRepository
+import nil.eval.risk.domain.interfaces.UserRepository
 import javax.inject.Singleton
 
 @Module
@@ -23,6 +28,30 @@ object AppModule {
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth =
         FirebaseAuth.getInstance()
+
+    @Provides
+    @Singleton
+    fun provideFirestore(): FirebaseFirestore =
+        FirebaseFirestore.getInstance()
+
+    @Provides
+    @Singleton
+    fun provideUserRepository(
+        auth: FirebaseAuth,
+        firestore: FirebaseFirestore,
+        preferencesManager: PreferencesManager
+    ): UserRepository =
+        UserRepositoryImpl(auth, firestore, preferencesManager)
+
+    @Provides
+    @Singleton
+    fun provideSharedPreferences(@ApplicationContext context: Context): SharedPreferences =
+        context.getSharedPreferences("eval_preferences", Context.MODE_PRIVATE)
+
+    @Provides
+    @Singleton
+    fun providePreferencesManager(sharedPreferences: SharedPreferences): PreferencesManager =
+        PreferencesManager(sharedPreferences)
 
     @Provides
     @Singleton

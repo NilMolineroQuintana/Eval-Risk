@@ -60,6 +60,7 @@ import nil.eval.risk.ui.screens.start.LoginScreen
 import nil.eval.risk.ui.screens.start.ModeScreen
 import nil.eval.risk.ui.screens.start.QRScreen
 import nil.eval.risk.ui.screens.start.RecoverScreen
+import nil.eval.risk.ui.screens.start.SplashScreen
 import nil.eval.risk.ui.theme.EvalRiskTheme
 import nil.eval.risk.ui.viewmodels.AuthViewModel
 
@@ -142,14 +143,25 @@ fun AppNavGraph(
     modifier: Modifier = Modifier,
     navController: NavHostController
 ) {
+    val authViewModel: AuthViewModel = hiltViewModel()
+
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
         NavHost(
             navController = navController,
-            startDestination = "login"
+            startDestination = "splash"
         ) {
+            composable("splash") {
+                SplashScreen(onTimeout = {
+                    authViewModel.resolveStartDestination { dest ->
+                        navController.navigate(dest) {
+                            popUpTo("splash") { inclusive = true }
+                        }
+                    }
+                })
+            }
             composable("login") {
                 LoginScreen(navController)
             }

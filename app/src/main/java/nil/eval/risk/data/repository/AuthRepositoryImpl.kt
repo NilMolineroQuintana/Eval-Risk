@@ -56,4 +56,8 @@ class AuthRepositoryImpl @Inject constructor(
         firebaseAuth.signOut()
         return AppError.Ok
     }
+
+    override fun isLoggedIn(): Boolean {
+        return firebaseAuth.currentUser != null
+    }
 }

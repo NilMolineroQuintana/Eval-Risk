@@ -7,4 +7,5 @@ interface AuthRepository {
     suspend fun loginUser(email: String, password: String): AppError
     suspend fun recoverPassword(email: String): AppError
     fun logout(): AppError
+    fun isLoggedIn(): Boolean
 }

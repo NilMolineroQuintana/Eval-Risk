@@ -49,6 +49,8 @@ import androidx.navigation.compose.rememberNavController
 import nil.eval.risk.ui.screens.cuidador.GeofenceMap
 import nil.eval.risk.ui.viewmodels.GeofenceUiState
 import nil.eval.risk.ui.viewmodels.GeofenceViewModel
+import nil.eval.risk.ui.viewmodels.UserUiState
+import nil.eval.risk.ui.viewmodels.UserViewModel
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.rememberCameraState
 import org.maplibre.spatialk.geojson.Position
@@ -91,9 +93,41 @@ fun SettingsScreen(navController: NavController) {
 }
 
 @Composable
-fun PinScreen(navController: NavHostController, mode: String) {
+fun PinScreen(navController: NavHostController, mode: String, viewModel: UserViewModel = hiltViewModel()) {
     var pin by remember { mutableStateOf("") }
     val shape = RoundedCornerShape(12.dp)
+
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState) {
+        if (uiState is UserUiState.Success) {
+            viewModel.resetUiState()
+
+            val dest = when (mode) {
+                "establish" -> "mainsenior"
+                "enter" -> "settings"
+                else -> null
+            }
+
+            if (dest != null) {
+                navController.navigate(dest) {
+                    if (mode == "establish") {
+                        popUpTo(0)
+                    } else {
+                        popUpTo("pin/{mode}") { inclusive = true }
+                    }
+                }
+            } else {
+                Toast.makeText(context, "PIN cambiado", Toast.LENGTH_SHORT).show()
+                navController.popBackStack()
+            }
+        } else if (uiState is UserUiState.Error) {
+            val message = (uiState as UserUiState.Error).message
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            viewModel.resetUiState()
+        }
+    }
 
     val buttonText = when (mode) {
         "establish" -> "Establecer"
@@ -121,22 +155,10 @@ fun PinScreen(navController: NavHostController, mode: String) {
         Button(
             shape = shape,
             onClick = {
-                val dest = when (mode) {
-                    "establish" -> "mainsenior"
-                    "enter" -> "settings"
-                    else -> null
-                }
-
-                if (dest != null) {
-                    navController.navigate(dest) {
-                        if (mode == "establish") {
-                            popUpTo(0)
-                        } else {
-                            popUpTo("pin/{mode}") { inclusive = true }
-                        }
-                    }
+                if (mode == "enter") {
+                    viewModel.checkPin(pin)
                 } else {
-                    navController.popBackStack()
+                    viewModel.savePin(pin)
                 }
             },
             modifier = Modifier
