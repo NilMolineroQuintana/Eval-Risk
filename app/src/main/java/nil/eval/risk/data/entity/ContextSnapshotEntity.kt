@@ -9,6 +9,9 @@ import nil.eval.risk.domain.model.ContextSnapshot
 )
 data class ContextSnapshotEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val latitude: Double,
+    val longitude: Double,
+    val insideZone: Boolean,
     val distance: Float,
     val outTimestamp: Long,
     val timestamp: Long,
@@ -21,6 +24,9 @@ data class ContextSnapshotEntity(
 
 fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
     id = id,
+    latitude = latitude,
+    longitude = longitude,
+    insideZone = insideZone,
     distance = distance,
     outTimestamp = outTimestamp,
     timestamp = timestamp,
@@ -32,6 +38,9 @@ fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
 )
 
 fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
+    latitude = latitude,
+    longitude = longitude,
+    insideZone = insideZone,
     distance = distance,
     outTimestamp = outTimestamp,
     timestamp = timestamp,

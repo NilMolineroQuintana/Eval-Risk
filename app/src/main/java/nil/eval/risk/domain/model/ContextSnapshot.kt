@@ -2,6 +2,9 @@ package nil.eval.risk.domain.model
 
 data class ContextSnapshot(
     val id: Long = 0,
+    val latitude: Double,
+    val longitude: Double,
+    val insideZone: Boolean,
     val distance: Float,
     val outTimestamp: Long,
     val timestamp: Long,
