@@ -81,7 +81,6 @@ class UserViewModel @Inject constructor(
             val config = userRepository.getUserConfig()
 
             _uiState.value = when {
-                config == null -> UserUiState.Error(AppError.User.LoadFailed.message)
                 config.pin == pin -> UserUiState.Success
                 else -> UserUiState.Error(AppError.User.WrongPin.message)
             }

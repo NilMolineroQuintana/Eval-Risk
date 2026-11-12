@@ -104,7 +104,10 @@ class AuthViewModel @Inject constructor(
 
     fun resolveStartDestination(onResult: (String) -> Unit) {
         viewModelScope.launch {
-            val config = if (authRepository.isLoggedIn()) userRepository.getUserConfig() else null
+            val config = if (authRepository.isLoggedIn()) {
+                val synced = userRepository.syncFromCloud()
+                userRepository.getUserConfig().takeIf { synced || it.mode != null }
+            } else null
             val dest = when {
                 config == null -> "login"
                 config.mode == UserConfig.MODE_SENIOR -> if (config.pin != null) "mainsenior" else "qr/true"

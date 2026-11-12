@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import nil.eval.risk.domain.model.SafeZone
 import nil.eval.risk.ui.screens.cuidador.GeofenceMap
 import nil.eval.risk.ui.viewmodels.GeofenceUiState
 import nil.eval.risk.ui.viewmodels.GeofenceViewModel
@@ -176,22 +177,37 @@ fun GeoFenceScreen(
     vm: GeofenceViewModel = hiltViewModel()
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
+    val zone by vm.zone.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var radius by remember { mutableFloatStateOf(250f) }
+    var center by remember { mutableStateOf(Position(longitude = 1.2, latitude = 41.6)) }
 
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val center = Position(longitude = 1.2, latitude = 41.6)
 
     val camera = rememberCameraState(
         firstPosition = CameraPosition(target = center, zoom = 15.0)
     )
 
+    LaunchedEffect(zone) {
+        zone?.let {
+            center = Position(longitude = it.longitude, latitude = it.latitude)
+            radius = it.radius
+            camera.animateTo(CameraPosition(target = center, zoom = 15.0))
+        }
+    }
+
     LaunchedEffect(uiState) {
         when (val state = uiState) {
             is GeofenceUiState.Success -> {
+                center = state.position
                 camera.animateTo(CameraPosition(target = state.position, zoom = 15.0))
                 vm.resetUiState()
+            }
+            is GeofenceUiState.Saved -> {
+                Toast.makeText(context, "Geovalla guardada", Toast.LENGTH_SHORT).show()
+                vm.resetUiState()
+                navController.popBackStack()
             }
             is GeofenceUiState.Error -> {
                 Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
@@ -220,7 +236,7 @@ fun GeoFenceScreen(
             },
             radiusMeters = radius,
             onRadiusChange = { radius = it },
-            onSave = { navController.popBackStack() },
+            onSave = { vm.saveZone(center, radius) },
         )
     }
 }
@@ -234,7 +250,7 @@ fun SearchPanel(
     onRadiusChange: (Float) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
-    radiusRange: ClosedFloatingPointRange<Float> = 0f..1000f,
+    radiusRange: ClosedFloatingPointRange<Float> = SafeZone.MIN_RADIUS..SafeZone.MAX_RADIUS,
 ) {
     Surface(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),

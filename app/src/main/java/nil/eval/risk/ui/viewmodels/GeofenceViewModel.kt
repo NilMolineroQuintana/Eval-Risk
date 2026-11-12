@@ -10,22 +10,35 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nil.eval.risk.AppError
 import nil.eval.risk.domain.interfaces.LocationRepository
+import nil.eval.risk.domain.interfaces.UserRepository
+import nil.eval.risk.domain.model.SafeZone
 import org.maplibre.spatialk.geojson.Position
 
 sealed interface GeofenceUiState {
     object Idle : GeofenceUiState
     object Loading : GeofenceUiState
     data class Success(val position: Position) : GeofenceUiState
+    object Saved : GeofenceUiState
     data class Error(val message: String) : GeofenceUiState
 }
 
 @HiltViewModel
 class GeofenceViewModel @Inject constructor(
-    private val locationRepository: LocationRepository
+    private val locationRepository: LocationRepository,
+    private val userRepository: UserRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GeofenceUiState>(GeofenceUiState.Idle)
     val uiState: StateFlow<GeofenceUiState> = _uiState.asStateFlow()
+
+    private val _zone = MutableStateFlow<SafeZone?>(null)
+    val zone: StateFlow<SafeZone?> = _zone.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _zone.value = userRepository.getSafeZone()
+        }
+    }
 
     fun resetUiState() {
         _uiState.value = GeofenceUiState.Idle
@@ -47,6 +60,19 @@ class GeofenceViewModel @Inject constructor(
                 GeofenceUiState.Success(position)
             } else {
                 GeofenceUiState.Error(AppError.Location.NotFound.message)
+            }
+        }
+    }
+
+    fun saveZone(center: Position, radius: Float) {
+        viewModelScope.launch {
+            val zone = SafeZone(latitude = center.latitude, longitude = center.longitude, radius = radius)
+            val result = userRepository.saveSafeZone(zone)
+
+            _uiState.value = if (result == AppError.Ok) {
+                GeofenceUiState.Saved
+            } else {
+                GeofenceUiState.Error(result.message)
             }
         }
     }
