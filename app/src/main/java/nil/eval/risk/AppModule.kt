@@ -11,12 +11,15 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import nil.eval.risk.data.EvalDatabase
+import nil.eval.risk.data.dao.ContextSnapshotDao
 import nil.eval.risk.data.repository.AuthRepositoryImpl
 import nil.eval.risk.data.repository.LocationRepositoryImpl
 import nil.eval.risk.data.repository.PreferencesManager
+import nil.eval.risk.data.repository.TelemetryRepositoryImpl
 import nil.eval.risk.data.repository.UserRepositoryImpl
 import nil.eval.risk.domain.interfaces.AuthRepository
 import nil.eval.risk.domain.interfaces.LocationRepository
+import nil.eval.risk.domain.interfaces.TelemetryRepository
 import nil.eval.risk.domain.interfaces.UserRepository
 import javax.inject.Singleton
 
@@ -72,4 +75,18 @@ object AppModule {
             "eval_database"
         ).build()
     }
+
+    @Provides
+    @Singleton
+    fun provideContextSnapshotDao(database: EvalDatabase): ContextSnapshotDao =
+        database.contextSnapshotDao()
+
+    @Provides
+    @Singleton
+    fun provideTelemetryRepository(
+        dao: ContextSnapshotDao,
+        auth: FirebaseAuth,
+        firestore: FirebaseFirestore
+    ): TelemetryRepository =
+        TelemetryRepositoryImpl(dao, auth, firestore)
 }
