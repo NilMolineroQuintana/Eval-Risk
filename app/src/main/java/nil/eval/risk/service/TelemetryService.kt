@@ -1,0 +1,134 @@
+package nil.eval.risk.service
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.os.Looper
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.Priority
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import nil.eval.risk.data.repository.PreferencesManager
+import nil.eval.risk.domain.buildSnapshot
+import nil.eval.risk.domain.hasMoved
+import nil.eval.risk.domain.interfaces.TelemetryRepository
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class TelemetryService : LifecycleService() {
+
+    @Inject lateinit var locationClient: FusedLocationProviderClient
+    @Inject lateinit var telemetryManager: TelemetryManager
+    @Inject lateinit var telemetryRepository: TelemetryRepository
+    @Inject lateinit var preferencesManager: PreferencesManager
+
+    private val TAG = "TelemetryService"
+
+    private val locationCallback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            result.lastLocation?.let { location ->
+                lifecycleScope.launch { onLocation(location) }
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+
+        if (!telemetryManager.hasLocationPermission()) {
+            Log.w(TAG, "onStartCommand: sin permiso de ubicación, se para el servicio")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            buildNotification(),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        )
+
+        if (!telemetryManager.isRunning.value) {
+            startLocationUpdates()
+        }
+        return START_STICKY
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Telemetría", NotificationManager.IMPORTANCE_LOW)
+        )
+    }
+
+    override fun onDestroy() {
+        locationClient.removeLocationUpdates(locationCallback)
+        telemetryManager.setRunning(false)
+        Log.i(TAG, "onDestroy: servicio parado")
+        super.onDestroy()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startLocationUpdates() {
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, LOCATION_INTERVAL_MS)
+            .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS / 2)
+            .build()
+        locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+        telemetryManager.setRunning(true)
+        Log.i(TAG, "startLocationUpdates: pidiendo ubicación cada ${LOCATION_INTERVAL_MS / 1000} s")
+    }
+
+    private suspend fun onLocation(location: Location) {
+        val now = System.currentTimeMillis()
+
+        if (hasMoved(preferencesManager.movementAnchor, location.latitude, location.longitude)) {
+            preferencesManager.movementAnchor = Pair(location.latitude, location.longitude)
+            preferencesManager.lastMovementAt = now
+        }
+
+        val snapshot = buildSnapshot(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            speed = location.speed,
+            accuracy = location.accuracy,
+            zone = preferencesManager.safeZone,
+            previousOutTimestamp = preferencesManager.outTimestamp,
+            lastMovementAt = preferencesManager.lastMovementAt,
+            activity = "UNKNOWN",
+            batteryLevel = -1,
+            now = now,
+        )
+
+        if (snapshot.outTimestamp != preferencesManager.outTimestamp) {
+            preferencesManager.outTimestamp = snapshot.outTimestamp
+        }
+        telemetryRepository.save(snapshot)
+    }
+
+    private fun buildNotification(): Notification {
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("EvalRisk activo")
+            .setContentText("Compartiendo tu ubicación con tu cuidador")
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setOngoing(true)
+            .build()
+    }
+
+    companion object {
+        const val LOCATION_INTERVAL_MS = 5 * 60_000L
+        private const val CHANNEL_ID = "telemetry"
+        private const val NOTIFICATION_ID = 1
+    }
+}

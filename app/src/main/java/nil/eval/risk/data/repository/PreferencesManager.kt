@@ -39,6 +39,37 @@ class PreferencesManager @Inject constructor(
             editor.commit()
         }
 
+    var telemetryEnabled: Boolean
+        get() = preferences.getBoolean("telemetry_enabled", false)
+        set(value) { preferences.edit().putBoolean("telemetry_enabled", value).commit() }
+
+    var outTimestamp: Long
+        get() = preferences.getLong("out_timestamp", 0L)
+        set(value) { preferences.edit().putLong("out_timestamp", value).commit() }
+
+    var lastMovementAt: Long
+        get() = preferences.getLong("last_movement_at", 0L)
+        set(value) { preferences.edit().putLong("last_movement_at", value).commit() }
+
+    var movementAnchor: Pair<Double, Double>?
+        get() {
+            if (!preferences.contains("anchor_lat")) return null
+            return Pair(
+                preferences.getFloat("anchor_lat", 0f).toDouble(),
+                preferences.getFloat("anchor_lon", 0f).toDouble(),
+            )
+        }
+        set(value) {
+            val editor = preferences.edit()
+            if (value == null) {
+                editor.remove("anchor_lat").remove("anchor_lon")
+            } else {
+                editor.putFloat("anchor_lat", value.first.toFloat())
+                    .putFloat("anchor_lon", value.second.toFloat())
+            }
+            editor.commit()
+        }
+
     fun clear() {
         preferences.edit().clear().commit()
     }

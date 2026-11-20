@@ -22,4 +22,8 @@ sealed class AppError(open val message: String) {
     sealed class Location(override val message: String) : AppError(message) {
         object NotFound : Location("No se ha encontrado la ubicación.")
     }
+
+    sealed class Telemetry(override val message: String) : AppError(message) {
+        object PermissionDenied : Telemetry("Faltan permisos de ubicación o de notificaciones.")
+    }
 }

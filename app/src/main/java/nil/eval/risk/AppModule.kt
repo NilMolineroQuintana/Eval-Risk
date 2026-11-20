@@ -3,6 +3,9 @@ package nil.eval.risk
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.Room
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.GeofencingClient
+import com.google.android.gms.location.LocationServices
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
@@ -80,6 +83,16 @@ object AppModule {
     @Singleton
     fun provideContextSnapshotDao(database: EvalDatabase): ContextSnapshotDao =
         database.contextSnapshotDao()
+
+    @Provides
+    @Singleton
+    fun provideFusedLocationProviderClient(@ApplicationContext context: Context): FusedLocationProviderClient =
+        LocationServices.getFusedLocationProviderClient(context)
+
+    @Provides
+    @Singleton
+    fun provideGeofencingClient(@ApplicationContext context: Context): GeofencingClient =
+        LocationServices.getGeofencingClient(context)
 
     @Provides
     @Singleton
