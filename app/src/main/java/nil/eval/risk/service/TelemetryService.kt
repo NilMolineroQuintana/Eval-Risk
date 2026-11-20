@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.os.BatteryManager
 import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -107,7 +108,8 @@ class TelemetryService : LifecycleService() {
             previousOutTimestamp = preferencesManager.outTimestamp,
             lastMovementAt = preferencesManager.lastMovementAt,
             activity = "UNKNOWN",
-            batteryLevel = -1,
+            batteryLevel = getSystemService(BatteryManager::class.java)
+                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
             now = now,
         )
 
