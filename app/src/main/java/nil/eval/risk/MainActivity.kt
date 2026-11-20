@@ -58,6 +58,7 @@ import nil.eval.risk.ui.screens.cuidador.LocationScreen
 import nil.eval.risk.ui.screens.senior.MainSeniorScreen
 import nil.eval.risk.ui.screens.start.LoginScreen
 import nil.eval.risk.ui.screens.start.ModeScreen
+import nil.eval.risk.ui.screens.start.PermissionsScreen
 import nil.eval.risk.ui.screens.start.QRScreen
 import nil.eval.risk.ui.screens.start.RecoverScreen
 import nil.eval.risk.ui.screens.start.SplashScreen
@@ -92,6 +93,7 @@ fun getScaffoldConfig(entry: NavBackStackEntry?): ScaffoldConfig? {
     return when (baseRoute) {
         "recover"    -> ScaffoldConfig(title = "")
         "qr"         -> ScaffoldConfig(title = "")
+        "permissions" -> ScaffoldConfig(title = "Permisos", canNavigateBack = false)
         "mainsenior" -> ScaffoldConfig(title = "Senior", canNavigateBack = false)
         "alerts"     -> ScaffoldConfig(title = "Alertas", canNavigateBack = false, canLogout = true, showBottomBar = true)
         "location"   -> ScaffoldConfig(title = "Localización", canNavigateBack = false, canLogout = true, showBottomBar = true, showDivider = true)
@@ -196,6 +198,9 @@ fun AppNavGraph(
             }
             composable("geofence") {
                 GeoFenceScreen(navController)
+            }
+            composable("permissions") {
+                PermissionsScreen(navController)
             }
             composable("mainsenior") {
                 MainSeniorScreen(navController)

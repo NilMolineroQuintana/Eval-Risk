@@ -12,6 +12,7 @@ import nil.eval.risk.AppError
 import nil.eval.risk.domain.interfaces.LocationRepository
 import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.service.TelemetryManager
 import org.maplibre.spatialk.geojson.Position
 
 sealed interface GeofenceUiState {
@@ -25,7 +26,8 @@ sealed interface GeofenceUiState {
 @HiltViewModel
 class GeofenceViewModel @Inject constructor(
     private val locationRepository: LocationRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val telemetryManager: TelemetryManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GeofenceUiState>(GeofenceUiState.Idle)
@@ -70,6 +72,7 @@ class GeofenceViewModel @Inject constructor(
             val result = userRepository.saveSafeZone(zone)
 
             _uiState.value = if (result == AppError.Ok) {
+                telemetryManager.registerGeofence()
                 GeofenceUiState.Saved
             } else {
                 GeofenceUiState.Error(result.message)

@@ -12,6 +12,7 @@ import nil.eval.risk.AppError
 import nil.eval.risk.domain.interfaces.AuthRepository
 import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.UserConfig
+import nil.eval.risk.service.TelemetryManager
 
 sealed interface AuthUiState {
     object Idle : AuthUiState
@@ -49,7 +50,8 @@ fun checks(email: String, password: String, isRegister: Boolean = false): AuthUi
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val telemetryManager: TelemetryManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
@@ -110,7 +112,11 @@ class AuthViewModel @Inject constructor(
             } else null
             val dest = when {
                 config == null -> "login"
-                config.mode == UserConfig.MODE_SENIOR -> if (config.pin != null) "mainsenior" else "qr/true"
+                config.mode == UserConfig.MODE_SENIOR -> when {
+                    config.pin == null -> "qr/true"
+                    !telemetryManager.hasAllPermissions() -> "permissions"
+                    else -> "mainsenior"
+                }
                 config.mode == UserConfig.MODE_CUIDADOR -> "alerts"
                 else -> "mode"
             }

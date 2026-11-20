@@ -106,7 +106,7 @@ fun PinScreen(navController: NavHostController, mode: String, viewModel: UserVie
             viewModel.resetUiState()
 
             val dest = when (mode) {
-                "establish" -> "mainsenior"
+                "establish" -> "permissions"
                 "enter" -> "settings"
                 else -> null
             }
