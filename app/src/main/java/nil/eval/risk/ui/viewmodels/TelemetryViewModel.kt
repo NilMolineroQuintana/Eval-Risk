@@ -10,9 +10,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import nil.eval.risk.AppError
 import nil.eval.risk.data.repository.NetworkMonitor
 import nil.eval.risk.domain.interfaces.TelemetryRepository
+import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.ContextSnapshot
 import nil.eval.risk.service.TelemetryManager
 
@@ -25,6 +27,7 @@ sealed interface TelemetryUiState {
 class TelemetryViewModel @Inject constructor(
     private val telemetryManager: TelemetryManager,
     private val telemetryRepository: TelemetryRepository,
+    private val userRepository: UserRepository,
     networkMonitor: NetworkMonitor
 ) : ViewModel() {
 
@@ -46,7 +49,9 @@ class TelemetryViewModel @Inject constructor(
         val result = telemetryManager.start()
         if (result != AppError.Ok) {
             _uiState.value = TelemetryUiState.Error(result.message)
+            return
         }
+        viewModelScope.launch { userRepository.saveDeviceInfo() }
     }
 
     fun hasLocationPermission() = telemetryManager.hasLocationPermission()
