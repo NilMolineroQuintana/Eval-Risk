@@ -39,7 +39,7 @@ import java.util.Locale
 fun MainSeniorScreen(navController: NavHostController, viewModel: TelemetryViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val connected by viewModel.isRunning.collectAsStateWithLifecycle()
+    val connected by viewModel.isConnected.collectAsStateWithLifecycle()
     val latest by viewModel.latestSnapshot.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
