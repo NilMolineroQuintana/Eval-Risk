@@ -1,6 +1,5 @@
 package nil.eval.risk.data.repository
 
-import android.os.Build
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -9,7 +8,6 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import nil.eval.risk.AppError
-import nil.eval.risk.BuildConfig
 import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.SafeZone
 import nil.eval.risk.domain.model.UserConfig
@@ -76,16 +74,6 @@ class UserRepositoryImpl @Inject constructor(
         val result = save("safeZone", value)
         if (result == AppError.Ok) preferencesManager.safeZone = zone
         return result
-    }
-
-    override suspend fun saveDeviceInfo(): AppError {
-        val value = mapOf(
-            "manufacturer" to Build.MANUFACTURER,
-            "model" to Build.MODEL,
-            "sdk" to Build.VERSION.SDK_INT,
-            "appVersion" to BuildConfig.VERSION_NAME,
-        )
-        return save("device", value)
     }
 
     override fun clearLocalConfig() {
