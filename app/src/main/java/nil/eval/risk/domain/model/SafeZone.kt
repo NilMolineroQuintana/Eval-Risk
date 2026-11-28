@@ -8,5 +8,6 @@ data class SafeZone(
     companion object {
         const val MIN_RADIUS = 50f
         const val MAX_RADIUS = 1000f
+        const val DEFAULT_RADIUS = 250f
     }
 }

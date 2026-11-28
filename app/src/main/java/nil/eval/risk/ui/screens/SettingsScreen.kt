@@ -179,7 +179,7 @@ fun GeoFenceScreen(
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val zone by vm.zone.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
-    var radius by remember { mutableFloatStateOf(250f) }
+    var radius by remember { mutableFloatStateOf(SafeZone.DEFAULT_RADIUS) }
     var center by remember { mutableStateOf(Position(longitude = 1.2, latitude = 41.6)) }
 
     val context = LocalContext.current
@@ -343,7 +343,7 @@ fun PinChangePreview() {
 @Composable
 private fun SearchPanelPreview() {
     var query by remember { mutableStateOf("") }
-    var radius by remember { mutableFloatStateOf(250f) }
+    var radius by remember { mutableFloatStateOf(SafeZone.DEFAULT_RADIUS) }
 
     MaterialTheme {
         SearchPanel(

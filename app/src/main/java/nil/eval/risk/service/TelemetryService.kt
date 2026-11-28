@@ -28,6 +28,8 @@ import nil.eval.risk.domain.currentActivity
 import nil.eval.risk.domain.hasMoved
 import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
+import nil.eval.risk.domain.interfaces.UserRepository
+import nil.eval.risk.domain.model.SafeZone
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -38,6 +40,7 @@ class TelemetryService : LifecycleService() {
     @Inject lateinit var telemetryRepository: TelemetryRepository
     @Inject lateinit var preferencesManager: PreferencesManager
     @Inject lateinit var activityRepository: ActivityRepository
+    @Inject lateinit var userRepository: UserRepository
 
     private val TAG = "TelemetryService"
 
@@ -103,6 +106,12 @@ class TelemetryService : LifecycleService() {
 
     private suspend fun onLocation(location: Location) {
         val now = System.currentTimeMillis()
+
+        if (preferencesManager.safeZone == null && location.accuracy <= SafeZone.MIN_RADIUS) {
+            userRepository.saveSafeZone(SafeZone(location.latitude, location.longitude, SafeZone.DEFAULT_RADIUS))
+            telemetryManager.registerGeofence()
+            Log.i(TAG, "onLocation: zona segura creada en la ubicación actual")
+        }
 
         if (hasMoved(preferencesManager.movementAnchor, location.latitude, location.longitude)) {
             preferencesManager.movementAnchor = Pair(location.latitude, location.longitude)
