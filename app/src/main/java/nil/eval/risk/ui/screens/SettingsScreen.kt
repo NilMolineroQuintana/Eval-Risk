@@ -236,7 +236,7 @@ fun GeoFenceScreen(
             },
             radiusMeters = radius,
             onRadiusChange = { radius = it },
-            onSave = { vm.saveZone(center, radius) },
+            onSave = { vm.saveZone(camera.position.target, radius) },
         )
     }
 }
