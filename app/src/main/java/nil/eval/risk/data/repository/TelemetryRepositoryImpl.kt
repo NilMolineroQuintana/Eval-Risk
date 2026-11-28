@@ -22,16 +22,16 @@ class TelemetryRepositoryImpl @Inject constructor(
     private val TAG = "TelemetryRepository"
 
     override suspend fun save(snapshot: ContextSnapshot) {
-        val id = dao.insert(snapshot.toEntity())
+        val id = snapshot.timestamp.toString()
+        dao.insert(snapshot.toEntity())
         Log.d(TAG, "save: snapshot id=$id dentro=${snapshot.insideZone} distancia=${snapshot.distance} actividad=${snapshot.activity}")
 
         val uid = firebaseAuth.currentUser?.uid ?: return
         val userDoc = firestore.collection("users").document(uid)
-        val data = snapshot.copy(id = id)
 
         firestore.batch()
-            .set(userDoc.collection("snapshots").document(id.toString()), data)
-            .set(userDoc, mapOf("lastStatus" to data), SetOptions.merge())
+            .set(userDoc.collection("snapshots").document(id), snapshot)
+            .set(userDoc, mapOf("lastStatus" to snapshot), SetOptions.merge())
             .commit()
             .addOnFailureListener { e -> Log.e(TAG, "save: error al subir el snapshot id=$id", e) }
     }

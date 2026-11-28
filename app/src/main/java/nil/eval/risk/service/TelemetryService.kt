@@ -92,6 +92,10 @@ class TelemetryService : LifecycleService() {
             .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS / 2)
             .build()
         locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+        locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+            .addOnSuccessListener { location ->
+                location?.let { lifecycleScope.launch { onLocation(it) } }
+            }
         activityRepository.start()
         telemetryManager.setRunning(true)
         Log.i(TAG, "startLocationUpdates: pidiendo ubicación cada ${LOCATION_INTERVAL_MS / 1000} s")

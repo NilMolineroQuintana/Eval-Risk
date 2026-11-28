@@ -9,13 +9,12 @@ import nil.eval.risk.domain.model.UserActivity
     tableName = "context_snapshots"
 )
 data class ContextSnapshotEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey val timestamp: Long,
     val latitude: Double,
     val longitude: Double,
     val insideZone: Boolean,
     val distance: Float,
     val outTimestamp: Long,
-    val timestamp: Long,
     val activity: String,
     val speed: Float,
     val batteryLevel: Int,
@@ -24,13 +23,12 @@ data class ContextSnapshotEntity(
 )
 
 fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
-    id = id,
+    timestamp = timestamp,
     latitude = latitude,
     longitude = longitude,
     insideZone = insideZone,
     distance = distance,
     outTimestamp = outTimestamp,
-    timestamp = timestamp,
     activity = UserActivity.valueOf(activity),
     speed = speed,
     batteryLevel = batteryLevel,
@@ -39,12 +37,12 @@ fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
 )
 
 fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
+    timestamp = timestamp,
     latitude = latitude,
     longitude = longitude,
     insideZone = insideZone,
     distance = distance,
     outTimestamp = outTimestamp,
-    timestamp = timestamp,
     activity = activity.name,
     speed = speed,
     batteryLevel = batteryLevel,
