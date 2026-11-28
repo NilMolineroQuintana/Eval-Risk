@@ -1,9 +1,15 @@
 package nil.eval.risk
 
+import com.google.android.gms.location.DetectedActivity
+import nil.eval.risk.domain.ACTIVITY_MAX_AGE_MS
 import nil.eval.risk.domain.buildSnapshot
+import nil.eval.risk.domain.currentActivity
 import nil.eval.risk.domain.distanceMeters
 import nil.eval.risk.domain.hasMoved
+import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.domain.model.UserActivity
+import nil.eval.risk.receiver.toUserActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,7 +36,7 @@ class SnapshotBuilderTest {
         zone = zone,
         previousOutTimestamp = previousOutTimestamp,
         lastMovementAt = lastMovementAt,
-        activity = "UNKNOWN",
+        activity = UserActivity.UNKNOWN,
         batteryLevel = -1,
         now = now,
     )
@@ -82,5 +88,34 @@ class SnapshotBuilderTest {
         assertTrue(hasMoved(null, 41.6176, 0.62))
         assertFalse(hasMoved(anchor, 41.6177, 0.62))
         assertTrue(hasMoved(anchor, 41.6180, 0.62))
+    }
+
+    @Test
+    fun currentActivity_sinDatosEsUnknown() {
+        assertEquals(UserActivity.UNKNOWN, currentActivity(null, now = 10_000L))
+    }
+
+    @Test
+    fun currentActivity_recienteSeMantiene() {
+        val last = ActivitySample(UserActivity.WALKING, confidence = 80, timestamp = 10_000L)
+        assertEquals(UserActivity.WALKING, currentActivity(last, now = 10_000L + ACTIVITY_MAX_AGE_MS))
+    }
+
+    @Test
+    fun currentActivity_antiguaEsUnknownAunqueSeaStill() {
+        val last = ActivitySample(UserActivity.STILL, confidence = 100, timestamp = 10_000L)
+        assertEquals(UserActivity.UNKNOWN, currentActivity(last, now = 10_001L + ACTIVITY_MAX_AGE_MS))
+    }
+
+    @Test
+    fun toUserActivity_mapeaLosTiposDeGoogle() {
+        assertEquals(UserActivity.WALKING, toUserActivity(DetectedActivity.WALKING))
+        assertEquals(UserActivity.WALKING, toUserActivity(DetectedActivity.ON_FOOT))
+        assertEquals(UserActivity.WALKING, toUserActivity(DetectedActivity.RUNNING))
+        assertEquals(UserActivity.IN_VEHICLE, toUserActivity(DetectedActivity.IN_VEHICLE))
+        assertEquals(UserActivity.IN_VEHICLE, toUserActivity(DetectedActivity.ON_BICYCLE))
+        assertEquals(UserActivity.STILL, toUserActivity(DetectedActivity.STILL))
+        assertEquals(UserActivity.UNKNOWN, toUserActivity(DetectedActivity.TILTING))
+        assertEquals(UserActivity.UNKNOWN, toUserActivity(DetectedActivity.UNKNOWN))
     }
 }

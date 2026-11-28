@@ -96,8 +96,13 @@ class TelemetryManager @Inject constructor(
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 isGranted(Manifest.permission.POST_NOTIFICATIONS)
 
+    fun hasActivityRecognitionPermission() =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                isGranted(Manifest.permission.ACTIVITY_RECOGNITION)
+
     fun hasAllPermissions() =
-        hasLocationPermission() && hasBackgroundLocationPermission() && hasNotificationPermission()
+        hasLocationPermission() && hasBackgroundLocationPermission() &&
+                hasNotificationPermission() && hasActivityRecognitionPermission()
 
     private fun isGranted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

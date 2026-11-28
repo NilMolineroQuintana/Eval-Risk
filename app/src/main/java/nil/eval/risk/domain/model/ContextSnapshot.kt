@@ -8,7 +8,7 @@ data class ContextSnapshot(
     val distance: Float,
     val outTimestamp: Long,
     val timestamp: Long,
-    val activity: String,
+    val activity: UserActivity,
     val speed: Float,
     val batteryLevel: Int,
     val idleTime: Long,

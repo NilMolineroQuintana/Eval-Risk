@@ -23,7 +23,7 @@ class TelemetryRepositoryImpl @Inject constructor(
 
     override suspend fun save(snapshot: ContextSnapshot) {
         val id = dao.insert(snapshot.toEntity())
-        Log.d(TAG, "save: snapshot id=$id dentro=${snapshot.insideZone} distancia=${snapshot.distance}")
+        Log.d(TAG, "save: snapshot id=$id dentro=${snapshot.insideZone} distancia=${snapshot.distance} actividad=${snapshot.activity}")
 
         val uid = firebaseAuth.currentUser?.uid ?: return
         val userDoc = firestore.collection("users").document(uid)

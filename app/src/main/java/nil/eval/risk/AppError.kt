@@ -24,6 +24,6 @@ sealed class AppError(open val message: String) {
     }
 
     sealed class Telemetry(override val message: String) : AppError(message) {
-        object PermissionDenied : Telemetry("Faltan permisos de ubicación o de notificaciones.")
+        object PermissionDenied : Telemetry("Faltan permisos de ubicación, actividad física o notificaciones.")
     }
 }

@@ -1,13 +1,18 @@
 package nil.eval.risk.domain
 
+import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.domain.model.ContextSnapshot
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.domain.model.UserActivity
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 const val MOVEMENT_THRESHOLD_METERS = 25f
+
+// Si la última actividad detectada es más antigua que esto, se guarda UNKNOWN
+const val ACTIVITY_MAX_AGE_MS = 5 * 60_000L
 
 fun buildSnapshot(
     latitude: Double,
@@ -17,7 +22,7 @@ fun buildSnapshot(
     zone: SafeZone?,
     previousOutTimestamp: Long,
     lastMovementAt: Long,
-    activity: String,
+    activity: UserActivity,
     batteryLevel: Int,
     now: Long,
 ): ContextSnapshot {
@@ -45,6 +50,11 @@ fun buildSnapshot(
         idleTime = idleTime,
         gpsAccuracy = accuracy,
     )
+}
+
+fun currentActivity(last: ActivitySample?, now: Long): UserActivity {
+    if (last == null || now - last.timestamp > ACTIVITY_MAX_AGE_MS) return UserActivity.UNKNOWN
+    return last.activity
 }
 
 fun hasMoved(anchor: Pair<Double, Double>?, latitude: Double, longitude: Double): Boolean {

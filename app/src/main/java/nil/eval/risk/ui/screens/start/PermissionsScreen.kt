@@ -66,6 +66,7 @@ fun PermissionsScreen(navController: NavHostController, viewModel: TelemetryView
     val hasLocation = remember(refresh) { viewModel.hasLocationPermission() }
     val hasBackground = remember(refresh) { viewModel.hasBackgroundLocationPermission() }
     val hasNotifications = remember(refresh) { viewModel.hasNotificationPermission() }
+    val hasActivity = remember(refresh) { viewModel.hasActivityRecognitionPermission() }
     val hasAll = remember(refresh) { viewModel.hasAllPermissions() }
     val ignoresBattery = remember(refresh) {
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
@@ -114,7 +115,16 @@ fun PermissionsScreen(navController: NavHostController, viewModel: TelemetryView
             }
         )
         PermissionStep(
-            text = "4. Sin límite de batería (recomendado)",
+            text = "4. Actividad física",
+            granted = hasActivity,
+            onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    singleLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                }
+            }
+        )
+        PermissionStep(
+            text = "5. Sin límite de batería (recomendado)",
             granted = ignoresBattery,
             onClick = {
                 settingsLauncher.launch(

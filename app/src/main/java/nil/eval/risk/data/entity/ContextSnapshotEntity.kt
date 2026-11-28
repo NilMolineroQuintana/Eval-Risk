@@ -3,6 +3,7 @@ package nil.eval.risk.data.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import nil.eval.risk.domain.model.ContextSnapshot
+import nil.eval.risk.domain.model.UserActivity
 
 @Entity(
     tableName = "context_snapshots"
@@ -30,7 +31,7 @@ fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
     distance = distance,
     outTimestamp = outTimestamp,
     timestamp = timestamp,
-    activity = activity,
+    activity = UserActivity.valueOf(activity),
     speed = speed,
     batteryLevel = batteryLevel,
     idleTime = idleTime,
@@ -44,7 +45,7 @@ fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
     distance = distance,
     outTimestamp = outTimestamp,
     timestamp = timestamp,
-    activity = activity,
+    activity = activity.name,
     speed = speed,
     batteryLevel = batteryLevel,
     idleTime = idleTime,

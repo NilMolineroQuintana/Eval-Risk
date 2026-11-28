@@ -24,7 +24,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import nil.eval.risk.data.repository.PreferencesManager
 import nil.eval.risk.domain.buildSnapshot
+import nil.eval.risk.domain.currentActivity
 import nil.eval.risk.domain.hasMoved
+import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
 import javax.inject.Inject
 
@@ -35,6 +37,7 @@ class TelemetryService : LifecycleService() {
     @Inject lateinit var telemetryManager: TelemetryManager
     @Inject lateinit var telemetryRepository: TelemetryRepository
     @Inject lateinit var preferencesManager: PreferencesManager
+    @Inject lateinit var activityRepository: ActivityRepository
 
     private val TAG = "TelemetryService"
 
@@ -77,6 +80,7 @@ class TelemetryService : LifecycleService() {
 
     override fun onDestroy() {
         locationClient.removeLocationUpdates(locationCallback)
+        activityRepository.stop()
         telemetryManager.setRunning(false)
         Log.i(TAG, "onDestroy: servicio parado")
         super.onDestroy()
@@ -88,6 +92,7 @@ class TelemetryService : LifecycleService() {
             .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS / 2)
             .build()
         locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+        activityRepository.start()
         telemetryManager.setRunning(true)
         Log.i(TAG, "startLocationUpdates: pidiendo ubicación cada ${LOCATION_INTERVAL_MS / 1000} s")
     }
@@ -103,12 +108,12 @@ class TelemetryService : LifecycleService() {
         val snapshot = buildSnapshot(
             latitude = location.latitude,
             longitude = location.longitude,
-            speed = location.speed,
+            speed = if (location.hasSpeed()) location.speed else -1f,
             accuracy = location.accuracy,
             zone = preferencesManager.safeZone,
             previousOutTimestamp = preferencesManager.outTimestamp,
             lastMovementAt = preferencesManager.lastMovementAt,
-            activity = "UNKNOWN",
+            activity = currentActivity(activityRepository.lastActivity.value, now),
             batteryLevel = getSystemService(BatteryManager::class.java)
                 .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
             now = now,

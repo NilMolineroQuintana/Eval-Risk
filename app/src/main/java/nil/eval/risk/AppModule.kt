@@ -3,6 +3,8 @@ package nil.eval.risk
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.Room
+import com.google.android.gms.location.ActivityRecognition
+import com.google.android.gms.location.ActivityRecognitionClient
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.GeofencingClient
 import com.google.android.gms.location.LocationServices
@@ -15,11 +17,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import nil.eval.risk.data.EvalDatabase
 import nil.eval.risk.data.dao.ContextSnapshotDao
+import nil.eval.risk.data.repository.ActivityRepositoryImpl
 import nil.eval.risk.data.repository.AuthRepositoryImpl
 import nil.eval.risk.data.repository.LocationRepositoryImpl
 import nil.eval.risk.data.repository.PreferencesManager
 import nil.eval.risk.data.repository.TelemetryRepositoryImpl
 import nil.eval.risk.data.repository.UserRepositoryImpl
+import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.interfaces.AuthRepository
 import nil.eval.risk.domain.interfaces.LocationRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
@@ -93,6 +97,19 @@ object AppModule {
     @Singleton
     fun provideGeofencingClient(@ApplicationContext context: Context): GeofencingClient =
         LocationServices.getGeofencingClient(context)
+
+    @Provides
+    @Singleton
+    fun provideActivityRecognitionClient(@ApplicationContext context: Context): ActivityRecognitionClient =
+        ActivityRecognition.getClient(context)
+
+    @Provides
+    @Singleton
+    fun provideActivityRepository(
+        @ApplicationContext context: Context,
+        activityClient: ActivityRecognitionClient
+    ): ActivityRepository =
+        ActivityRepositoryImpl(context, activityClient)
 
     @Provides
     @Singleton

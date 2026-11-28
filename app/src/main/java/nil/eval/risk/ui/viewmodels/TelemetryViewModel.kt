@@ -52,5 +52,6 @@ class TelemetryViewModel @Inject constructor(
     fun hasLocationPermission() = telemetryManager.hasLocationPermission()
     fun hasBackgroundLocationPermission() = telemetryManager.hasBackgroundLocationPermission()
     fun hasNotificationPermission() = telemetryManager.hasNotificationPermission()
+    fun hasActivityRecognitionPermission() = telemetryManager.hasActivityRecognitionPermission()
     fun hasAllPermissions() = telemetryManager.hasAllPermissions()
 }
