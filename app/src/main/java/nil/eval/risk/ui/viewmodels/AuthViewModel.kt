@@ -106,10 +106,17 @@ class AuthViewModel @Inject constructor(
 
     fun resolveStartDestination(onResult: (String) -> Unit) {
         viewModelScope.launch {
-            val config = if (authRepository.isLoggedIn()) {
+            val loggedIn = authRepository.isLoggedIn()
+            val config = if (loggedIn) {
                 val synced = userRepository.syncFromCloud()
                 userRepository.getUserConfig().takeIf { synced || it.mode != null }
             } else null
+
+            if (loggedIn && config == null) {
+                logout()
+                _uiState.value = AuthUiState.Error(AppError.User.LoadFailed.message)
+            }
+
             val dest = when {
                 config == null -> "login"
                 config.mode == UserConfig.MODE_SENIOR -> when {

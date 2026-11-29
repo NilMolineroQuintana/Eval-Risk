@@ -61,6 +61,18 @@ class TelemetryManager @Inject constructor(
         _isRunning.value = running
     }
 
+    fun requestImmediateSnapshot() {
+        if (!preferencesManager.telemetryEnabled || !hasAllPermissions()) return
+        try {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, TelemetryService::class.java).setAction(TelemetryService.ACTION_REFRESH)
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "requestImmediateSnapshot: no se ha podido avisar al servicio", e)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun registerGeofence() {
         val zone = preferencesManager.safeZone

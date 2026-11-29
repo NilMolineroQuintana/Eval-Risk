@@ -121,7 +121,9 @@ fun MainApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
 
-    val topBarConfig = getScaffoldConfig(navBackStackEntry)
+    val topBarConfig = getScaffoldConfig(navBackStackEntry)?.let {
+        it.copy(canNavigateBack = it.canNavigateBack && navController.previousBackStackEntry != null)
+    }
 
     Scaffold(
         topBar = {

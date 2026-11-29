@@ -16,11 +16,12 @@ import nil.eval.risk.receiver.ActivityRecognitionReceiver
 class ActivityRepositoryImpl(
     private val context: Context,
     private val activityClient: ActivityRecognitionClient,
+    private val preferencesManager: PreferencesManager,
 ) : ActivityRepository {
 
     private val TAG = "ActivityRepository"
 
-    private val _lastActivity = MutableStateFlow<ActivitySample?>(null)
+    private val _lastActivity = MutableStateFlow(preferencesManager.lastActivity)
     override val lastActivity: StateFlow<ActivitySample?> = _lastActivity.asStateFlow()
 
     private val activityPendingIntent: PendingIntent by lazy {
@@ -57,6 +58,7 @@ class ActivityRepositoryImpl(
 
     override fun update(sample: ActivitySample) {
         _lastActivity.value = sample
+        preferencesManager.lastActivity = sample
     }
 
     companion object {

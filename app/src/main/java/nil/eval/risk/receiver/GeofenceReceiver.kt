@@ -7,12 +7,14 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import dagger.hilt.android.AndroidEntryPoint
 import nil.eval.risk.data.repository.PreferencesManager
+import nil.eval.risk.service.TelemetryManager
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class GeofenceReceiver : BaseReceiver() {
 
     @Inject lateinit var preferencesManager: PreferencesManager
+    @Inject lateinit var telemetryManager: TelemetryManager
 
     private val TAG = "GeofenceReceiver"
 
@@ -35,6 +37,9 @@ class GeofenceReceiver : BaseReceiver() {
                 preferencesManager.outTimestamp = 0L
                 Log.i(TAG, "onReceive: ENTRADA en la zona segura")
             }
+            else -> return
         }
+
+        telemetryManager.requestImmediateSnapshot()
     }
 }

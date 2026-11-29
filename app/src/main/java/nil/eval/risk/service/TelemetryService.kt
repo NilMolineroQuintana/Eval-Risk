@@ -44,6 +44,8 @@ class TelemetryService : LifecycleService() {
 
     private val TAG = "TelemetryService"
 
+    private var lastLocationTime = -1L
+
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             result.lastLocation?.let { location ->
@@ -55,21 +57,29 @@ class TelemetryService : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
 
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "onStartCommand: no se puede pasar a primer plano, se para el servicio", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         if (!telemetryManager.hasLocationPermission()) {
             Log.w(TAG, "onStartCommand: sin permiso de ubicación, se para el servicio")
             stopSelf()
             return START_NOT_STICKY
         }
 
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildNotification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        )
-
         if (!telemetryManager.isRunning.value) {
             startLocationUpdates()
+        } else if (intent?.action == ACTION_REFRESH) {
+            requestCurrentLocation()
         }
         return START_STICKY
     }
@@ -95,16 +105,26 @@ class TelemetryService : LifecycleService() {
             .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS / 2)
             .build()
         locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
-        locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-            .addOnSuccessListener { location ->
-                location?.let { lifecycleScope.launch { onLocation(it) } }
-            }
+        requestCurrentLocation()
         activityRepository.start()
         telemetryManager.setRunning(true)
         Log.i(TAG, "startLocationUpdates: pidiendo ubicación cada ${LOCATION_INTERVAL_MS / 1000} s")
     }
 
+    @SuppressLint("MissingPermission")
+    private fun requestCurrentLocation() {
+        locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+            .addOnSuccessListener { location ->
+                location?.let { lifecycleScope.launch { onLocation(it) } }
+            }
+    }
+
     private suspend fun onLocation(location: Location) {
+        if (location.time == lastLocationTime) {
+            return
+        }
+        lastLocationTime = location.time
+
         val now = System.currentTimeMillis()
 
         if (preferencesManager.safeZone == null && location.accuracy <= SafeZone.MIN_RADIUS) {
@@ -128,7 +148,8 @@ class TelemetryService : LifecycleService() {
             lastMovementAt = preferencesManager.lastMovementAt,
             activity = currentActivity(activityRepository.lastActivity.value, now),
             batteryLevel = getSystemService(BatteryManager::class.java)
-                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                .takeIf { it in 0..100 } ?: -1,
             now = now,
         )
 
@@ -155,6 +176,7 @@ class TelemetryService : LifecycleService() {
     }
 
     companion object {
+        const val ACTION_REFRESH = "nil.eval.risk.action.REFRESH"
         const val LOCATION_INTERVAL_MS = 5 * 60_000L
         private const val CHANNEL_ID = "telemetry"
         private const val NOTIFICATION_ID = 1

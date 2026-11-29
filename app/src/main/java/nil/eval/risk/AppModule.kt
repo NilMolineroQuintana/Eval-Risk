@@ -107,9 +107,10 @@ object AppModule {
     @Singleton
     fun provideActivityRepository(
         @ApplicationContext context: Context,
-        activityClient: ActivityRecognitionClient
+        activityClient: ActivityRecognitionClient,
+        preferencesManager: PreferencesManager
     ): ActivityRepository =
-        ActivityRepositoryImpl(context, activityClient)
+        ActivityRepositoryImpl(context, activityClient, preferencesManager)
 
     @Provides
     @Singleton

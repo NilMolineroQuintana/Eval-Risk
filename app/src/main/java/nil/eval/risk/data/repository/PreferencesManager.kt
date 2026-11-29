@@ -1,7 +1,9 @@
 package nil.eval.risk.data.repository
 
 import android.content.SharedPreferences
+import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.domain.model.UserActivity
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,6 +68,28 @@ class PreferencesManager @Inject constructor(
             } else {
                 editor.putFloat("anchor_lat", value.first.toFloat())
                     .putFloat("anchor_lon", value.second.toFloat())
+            }
+            editor.commit()
+        }
+
+    var lastActivity: ActivitySample?
+        get() {
+            val name = preferences.getString("activity_type", null) ?: return null
+            val activity = UserActivity.entries.find { it.name == name } ?: return null
+            return ActivitySample(
+                activity = activity,
+                confidence = preferences.getInt("activity_confidence", 0),
+                timestamp = preferences.getLong("activity_timestamp", 0L),
+            )
+        }
+        set(value) {
+            val editor = preferences.edit()
+            if (value == null) {
+                editor.remove("activity_type").remove("activity_confidence").remove("activity_timestamp")
+            } else {
+                editor.putString("activity_type", value.activity.name)
+                    .putInt("activity_confidence", value.confidence)
+                    .putLong("activity_timestamp", value.timestamp)
             }
             editor.commit()
         }

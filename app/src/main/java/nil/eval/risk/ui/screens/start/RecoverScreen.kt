@@ -41,13 +41,15 @@ fun RecoverScreen(navController: NavController, viewModel: AuthViewModel = hiltV
     val shape = RoundedCornerShape(12.dp)
 
     LaunchedEffect(uiState) {
-        if (uiState is AuthUiState.Success || uiState is AuthUiState.Error) {
-            Toast.makeText(context, if (uiState is AuthUiState.Success) "Correo de recuperación enviado" else (uiState as AuthUiState.Error).message, Toast.LENGTH_SHORT).show()
-            if (uiState is AuthUiState.Success) {
+        val state = uiState
+        if (state is AuthUiState.Success || state is AuthUiState.Error) {
+            Toast.makeText(context, if (state is AuthUiState.Success) "Correo de recuperación enviado" else (state as AuthUiState.Error).message, Toast.LENGTH_SHORT).show()
+            if (state is AuthUiState.Success) {
                 navController.navigate("login") {
                     popUpTo(0)
                 }
             }
+            viewModel.resetUiState()
         }
     }
 

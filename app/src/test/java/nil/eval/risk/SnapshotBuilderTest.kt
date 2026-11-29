@@ -102,9 +102,15 @@ class SnapshotBuilderTest {
     }
 
     @Test
-    fun currentActivity_antiguaEsUnknownAunqueSeaStill() {
-        val last = ActivitySample(UserActivity.STILL, confidence = 100, timestamp = 10_000L)
+    fun currentActivity_antiguaEsUnknown() {
+        val last = ActivitySample(UserActivity.WALKING, confidence = 100, timestamp = 10_000L)
         assertEquals(UserActivity.UNKNOWN, currentActivity(last, now = 10_001L + ACTIVITY_MAX_AGE_MS))
+    }
+
+    @Test
+    fun currentActivity_stillNoCaduca() {
+        val last = ActivitySample(UserActivity.STILL, confidence = 100, timestamp = 10_000L)
+        assertEquals(UserActivity.STILL, currentActivity(last, now = 10_000L + 10 * ACTIVITY_MAX_AGE_MS))
     }
 
     @Test

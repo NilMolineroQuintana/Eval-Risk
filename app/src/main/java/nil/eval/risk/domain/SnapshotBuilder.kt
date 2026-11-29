@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 
 const val MOVEMENT_THRESHOLD_METERS = 25f
 
-// Si la última actividad detectada es más antigua que esto, se guarda UNKNOWN
+// Si la última actividad detectada es más antigua que esto, se guarda UNKNOWN (salvo STILL, ver currentActivity)
 const val ACTIVITY_MAX_AGE_MS = 5 * 60_000L
 
 fun buildSnapshot(
@@ -53,7 +53,9 @@ fun buildSnapshot(
 }
 
 fun currentActivity(last: ActivitySample?, now: Long): UserActivity {
-    if (last == null || now - last.timestamp > ACTIVITY_MAX_AGE_MS) return UserActivity.UNKNOWN
+    if (last == null) return UserActivity.UNKNOWN
+    if (last.activity == UserActivity.STILL) return UserActivity.STILL
+    if (now - last.timestamp > ACTIVITY_MAX_AGE_MS) return UserActivity.UNKNOWN
     return last.activity
 }
 

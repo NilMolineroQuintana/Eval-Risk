@@ -53,12 +53,14 @@ fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltVie
 
     LaunchedEffect(uiState) {
         if (uiState is AuthUiState.Success) {
+            viewModel.resetUiState()
             viewModel.resolveStartDestination { dest ->
-                navController.navigate(dest) {
-                    popUpTo(0) { inclusive = true }
+                if (dest != "login") {
+                    navController.navigate(dest) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             }
-            viewModel.resetUiState()
         } else if (uiState is AuthUiState.Error) {
             val message = (uiState as AuthUiState.Error).message
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
