@@ -10,6 +10,12 @@ data class ContextSnapshot(
     val activity: UserActivity,
     val speed: Float,
     val batteryLevel: Int,
-    val idleTime: Long,
+    val idleTimeMs: Long,
     val gpsAccuracy: Float,
+    val charging: Boolean,
+    val activityConfidence: Int,
+    val activityAgeMs: Long,
+    val zoneLatitude: Double,
+    val zoneLongitude: Double,
+    val zoneRadius: Float,
 )

@@ -24,7 +24,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import nil.eval.risk.data.repository.PreferencesManager
 import nil.eval.risk.domain.buildSnapshot
-import nil.eval.risk.domain.currentActivity
 import nil.eval.risk.domain.hasMoved
 import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
@@ -138,6 +137,7 @@ class TelemetryService : LifecycleService() {
             preferencesManager.lastMovementAt = now
         }
 
+        val battery = getSystemService(BatteryManager::class.java)
         val snapshot = buildSnapshot(
             latitude = location.latitude,
             longitude = location.longitude,
@@ -146,10 +146,10 @@ class TelemetryService : LifecycleService() {
             zone = preferencesManager.safeZone,
             previousOutTimestamp = preferencesManager.outTimestamp,
             lastMovementAt = preferencesManager.lastMovementAt,
-            activity = currentActivity(activityRepository.lastActivity.value, now),
-            batteryLevel = getSystemService(BatteryManager::class.java)
-                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            lastActivity = activityRepository.lastActivity.value,
+            batteryLevel = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                 .takeIf { it in 0..100 } ?: -1,
+            charging = battery.isCharging,
             now = now,
         )
 

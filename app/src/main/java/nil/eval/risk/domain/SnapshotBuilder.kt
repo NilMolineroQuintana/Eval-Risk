@@ -22,8 +22,9 @@ fun buildSnapshot(
     zone: SafeZone?,
     previousOutTimestamp: Long,
     lastMovementAt: Long,
-    activity: UserActivity,
+    lastActivity: ActivitySample?,
     batteryLevel: Int,
+    charging: Boolean,
     now: Long,
 ): ContextSnapshot {
     val distance = zone?.let { distanceMeters(latitude, longitude, it.latitude, it.longitude) } ?: -1f
@@ -35,7 +36,7 @@ fun buildSnapshot(
         else -> now
     }
 
-    val idleTime = if (lastMovementAt > 0L) now - lastMovementAt else 0L
+    val idleTimeMs = if (lastMovementAt > 0L) now - lastMovementAt else 0L
 
     return ContextSnapshot(
         latitude = latitude,
@@ -44,11 +45,17 @@ fun buildSnapshot(
         distance = distance,
         outTimestamp = outTimestamp,
         timestamp = now,
-        activity = activity,
+        activity = currentActivity(lastActivity, now),
         speed = speed,
         batteryLevel = batteryLevel,
-        idleTime = idleTime,
+        idleTimeMs = idleTimeMs,
         gpsAccuracy = accuracy,
+        charging = charging,
+        activityConfidence = lastActivity?.confidence ?: -1,
+        activityAgeMs = lastActivity?.let { now - it.timestamp } ?: -1L,
+        zoneLatitude = zone?.latitude ?: 0.0,
+        zoneLongitude = zone?.longitude ?: 0.0,
+        zoneRadius = zone?.radius ?: -1f,
     )
 }
 

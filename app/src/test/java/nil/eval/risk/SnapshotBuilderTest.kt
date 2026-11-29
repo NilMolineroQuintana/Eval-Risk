@@ -27,6 +27,8 @@ class SnapshotBuilderTest {
         zone: SafeZone? = this.zone,
         previousOutTimestamp: Long = 0L,
         lastMovementAt: Long = 0L,
+        lastActivity: ActivitySample? = null,
+        charging: Boolean = false,
         now: Long = 10_000L,
     ) = buildSnapshot(
         latitude = latitude,
@@ -36,10 +38,42 @@ class SnapshotBuilderTest {
         zone = zone,
         previousOutTimestamp = previousOutTimestamp,
         lastMovementAt = lastMovementAt,
-        activity = UserActivity.UNKNOWN,
+        lastActivity = lastActivity,
         batteryLevel = -1,
+        charging = charging,
         now = now,
     )
+
+    @Test
+    fun guardaLaZonaUsadaYSiCarga() {
+        val s = snapshot(insideLat, charging = true)
+        assertEquals(zone.latitude, s.zoneLatitude, 0.0)
+        assertEquals(zone.longitude, s.zoneLongitude, 0.0)
+        assertEquals(zone.radius, s.zoneRadius)
+        assertTrue(s.charging)
+    }
+
+    @Test
+    fun sinZona_radioMenosUno() {
+        assertEquals(-1f, snapshot(insideLat, zone = null).zoneRadius)
+    }
+
+    @Test
+    fun sinActividad_confianzaYAntiguedadMenosUno() {
+        val s = snapshot(insideLat)
+        assertEquals(UserActivity.UNKNOWN, s.activity)
+        assertEquals(-1, s.activityConfidence)
+        assertEquals(-1L, s.activityAgeMs)
+    }
+
+    @Test
+    fun stillAntiguo_seGuardaConSuAntiguedadParaDetectarlo() {
+        val last = ActivitySample(UserActivity.STILL, confidence = 70, timestamp = 1_000L)
+        val s = snapshot(insideLat, lastActivity = last, now = 1_000L + 10 * ACTIVITY_MAX_AGE_MS)
+        assertEquals(UserActivity.STILL, s.activity)
+        assertEquals(70, s.activityConfidence)
+        assertEquals(10 * ACTIVITY_MAX_AGE_MS, s.activityAgeMs)
+    }
 
     @Test
     fun distanceMeters_unaMilesimaDeGradoSonUnos111Metros() {
@@ -78,8 +112,8 @@ class SnapshotBuilderTest {
 
     @Test
     fun idleTime_esElTiempoDesdeElUltimoMovimiento() {
-        assertEquals(7_000L, snapshot(insideLat, lastMovementAt = 3_000L, now = 10_000L).idleTime)
-        assertEquals(0L, snapshot(insideLat, lastMovementAt = 0L).idleTime)
+        assertEquals(7_000L, snapshot(insideLat, lastMovementAt = 3_000L, now = 10_000L).idleTimeMs)
+        assertEquals(0L, snapshot(insideLat, lastMovementAt = 0L).idleTimeMs)
     }
 
     @Test

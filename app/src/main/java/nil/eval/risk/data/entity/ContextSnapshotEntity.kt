@@ -18,8 +18,14 @@ data class ContextSnapshotEntity(
     val activity: String,
     val speed: Float,
     val batteryLevel: Int,
-    val idleTime: Long,
+    val idleTimeMs: Long,
     val gpsAccuracy: Float,
+    val charging: Boolean,
+    val activityConfidence: Int,
+    val activityAgeMs: Long,
+    val zoneLatitude: Double,
+    val zoneLongitude: Double,
+    val zoneRadius: Float,
 )
 
 fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
@@ -32,8 +38,14 @@ fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
     activity = UserActivity.valueOf(activity),
     speed = speed,
     batteryLevel = batteryLevel,
-    idleTime = idleTime,
+    idleTimeMs = idleTimeMs,
     gpsAccuracy = gpsAccuracy,
+    charging = charging,
+    activityConfidence = activityConfidence,
+    activityAgeMs = activityAgeMs,
+    zoneLatitude = zoneLatitude,
+    zoneLongitude = zoneLongitude,
+    zoneRadius = zoneRadius,
 )
 
 fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
@@ -46,6 +58,12 @@ fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
     activity = activity.name,
     speed = speed,
     batteryLevel = batteryLevel,
-    idleTime = idleTime,
+    idleTimeMs = idleTimeMs,
     gpsAccuracy = gpsAccuracy,
+    charging = charging,
+    activityConfidence = activityConfidence,
+    activityAgeMs = activityAgeMs,
+    zoneLatitude = zoneLatitude,
+    zoneLongitude = zoneLongitude,
+    zoneRadius = zoneRadius,
 )
