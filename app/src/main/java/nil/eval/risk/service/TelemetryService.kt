@@ -102,7 +102,7 @@ class TelemetryService : LifecycleService() {
     @SuppressLint("MissingPermission")
     private fun startLocationUpdates() {
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, LOCATION_INTERVAL_MS)
-            .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS / 2)
+            .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS)
             .build()
         locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
         requestCurrentLocation()
