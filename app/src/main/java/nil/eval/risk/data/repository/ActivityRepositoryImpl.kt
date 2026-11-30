@@ -9,6 +9,7 @@ import com.google.android.gms.location.ActivityRecognitionClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import nil.eval.risk.domain.freshActivityOrNull
 import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.receiver.ActivityRecognitionReceiver
@@ -35,6 +36,7 @@ class ActivityRepositoryImpl(
 
     @SuppressLint("MissingPermission")
     override fun start() {
+        _lastActivity.value = freshActivityOrNull(_lastActivity.value, System.currentTimeMillis())
         try {
             activityClient.requestActivityUpdates(ACTIVITY_DETECTION_INTERVAL_MS, activityPendingIntent)
                 .addOnSuccessListener {

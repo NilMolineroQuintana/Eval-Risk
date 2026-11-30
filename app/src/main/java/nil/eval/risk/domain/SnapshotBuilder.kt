@@ -66,6 +66,11 @@ fun currentActivity(last: ActivitySample?, now: Long): UserActivity {
     return last.activity
 }
 
+// Al arrancar el servicio se descarta la actividad heredada de una sesión anterior:
+// sin esto, una muestra STILL de hace horas se guardaría como actividad actual
+fun freshActivityOrNull(sample: ActivitySample?, now: Long): ActivitySample? =
+    sample?.takeIf { now - it.timestamp <= ACTIVITY_MAX_AGE_MS }
+
 fun hasMoved(anchor: Pair<Double, Double>?, latitude: Double, longitude: Double): Boolean {
     if (anchor == null) return true
     return distanceMeters(anchor.first, anchor.second, latitude, longitude) > MOVEMENT_THRESHOLD_METERS

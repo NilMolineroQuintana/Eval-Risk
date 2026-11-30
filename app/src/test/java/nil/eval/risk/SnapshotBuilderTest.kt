@@ -5,6 +5,7 @@ import nil.eval.risk.domain.ACTIVITY_MAX_AGE_MS
 import nil.eval.risk.domain.buildSnapshot
 import nil.eval.risk.domain.currentActivity
 import nil.eval.risk.domain.distanceMeters
+import nil.eval.risk.domain.freshActivityOrNull
 import nil.eval.risk.domain.hasMoved
 import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.domain.model.SafeZone
@@ -145,6 +146,23 @@ class SnapshotBuilderTest {
     fun currentActivity_stillNoCaduca() {
         val last = ActivitySample(UserActivity.STILL, confidence = 100, timestamp = 10_000L)
         assertEquals(UserActivity.STILL, currentActivity(last, now = 10_000L + 10 * ACTIVITY_MAX_AGE_MS))
+    }
+
+    @Test
+    fun freshActivityOrNull_descartaStillDeOtraSesion() {
+        val last = ActivitySample(UserActivity.STILL, confidence = 100, timestamp = 10_000L)
+        assertEquals(null, freshActivityOrNull(last, now = 10_000L + ACTIVITY_MAX_AGE_MS + 1))
+    }
+
+    @Test
+    fun freshActivityOrNull_mantieneMuestraReciente() {
+        val last = ActivitySample(UserActivity.STILL, confidence = 100, timestamp = 10_000L)
+        assertEquals(last, freshActivityOrNull(last, now = 10_000L + ACTIVITY_MAX_AGE_MS))
+    }
+
+    @Test
+    fun freshActivityOrNull_sinMuestraDevuelveNull() {
+        assertEquals(null, freshActivityOrNull(null, now = 10_000L))
     }
 
     @Test
