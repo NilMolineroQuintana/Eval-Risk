@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,13 +30,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,7 +48,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import nil.eval.risk.domain.model.LinkCodeFormat
 import nil.eval.risk.domain.model.UserConfig
+import nil.eval.risk.ui.viewmodels.LinkUiState
+import nil.eval.risk.ui.viewmodels.LinkViewModel
 import nil.eval.risk.ui.viewmodels.UserUiState
 import nil.eval.risk.ui.viewmodels.UserViewModel
 
@@ -59,8 +66,14 @@ fun navigate(navController: NavHostController, senior: Boolean) {
 }
 
 @Composable
-fun QRScreen(navController: NavHostController, senior: Boolean = true, viewModel: UserViewModel = hiltViewModel()) {
-    val code = 123456
+fun QRScreen(
+    navController: NavHostController,
+    senior: Boolean = true,
+    viewModel: UserViewModel = hiltViewModel(),
+    linkViewModel: LinkViewModel = hiltViewModel()
+) {
+    val code by linkViewModel.code.collectAsStateWithLifecycle()
+    val linkState by linkViewModel.uiState.collectAsStateWithLifecycle()
     var codeInput by remember { mutableStateOf("") }
     var qrmode by remember { mutableStateOf(true) }
     val shape = RoundedCornerShape(12.dp)
@@ -68,6 +81,24 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true, viewModel
     val mode = if (senior) UserConfig.MODE_SENIOR else UserConfig.MODE_CUIDADOR
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(senior) {
+        if (senior) linkViewModel.startSeniorLink()
+    }
+
+    LaunchedEffect(linkState) {
+        when (val state = linkState) {
+            is LinkUiState.Linked -> {
+                linkViewModel.resetUiState()
+                viewModel.saveMode(mode)
+            }
+            is LinkUiState.Error -> {
+                Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
+                linkViewModel.resetUiState()
+            }
+            else -> Unit
+        }
+    }
 
     LaunchedEffect(uiState) {
         if (uiState is UserUiState.Success) {
@@ -87,7 +118,7 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true, viewModel
     }
 
     val secondaryText = when {
-        senior -> "Código: $code"
+        senior -> code?.let { "Código: $it" } ?: "Generando código…"
         qrmode -> "No funciona mi scanner"
         else -> "Volver al escáner"
     }
@@ -106,32 +137,30 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true, viewModel
         )
         if (qrmode) {
             if (senior) {
-                // TODO: sustituir por el QR real generado a partir del código
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(240.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(Color.White)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                        .clickable(true) {
-                            viewModel.saveMode(mode)
-                        }
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.QrCode2,
-                        contentDescription = "Código QR de vinculación",
-                        modifier = Modifier.size(180.dp)
-                    )
+                    val current = code
+                    if (current != null) {
+                        QrCode(
+                            content = LinkCodeFormat.toQrPayload(current),
+                            modifier = Modifier
+                                .size(208.dp)
+                                .semantics { contentDescription = "Código QR de vinculación" }
+                        )
+                    } else {
+                        CircularProgressIndicator()
+                    }
                 }
             } else {
-                // TODO: sustituir por la vista previa de la cámara
-                ScannerFrame(
-                    modifier = Modifier
-                        .size(240.dp)
-                        .clickable(true) {
-                            viewModel.saveMode(mode)
-                        }
+                QrScanner(
+                    onCode = linkViewModel::onQrScanned,
+                    modifier = Modifier.size(240.dp)
                 )
             }
         } else {
@@ -139,15 +168,17 @@ fun QRScreen(navController: NavHostController, senior: Boolean = true, viewModel
                 value = codeInput,
                 singleLine = true,
                 shape = shape,
-                onValueChange = { codeInput = it },
+                onValueChange = { codeInput = it.filter(Char::isDigit).take(LinkCodeFormat.LENGTH) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 label = { Text("Código") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             Button(
                 shape = shape,
+                enabled = linkState != LinkUiState.Loading,
                 onClick = {
-                    viewModel.saveMode(mode)
+                    linkViewModel.linkWithCode(codeInput)
                 },
                 modifier = Modifier
                     .fillMaxWidth(0.8f)

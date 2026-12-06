@@ -19,6 +19,12 @@ sealed class AppError(open val message: String) {
         object LoadFailed : User("No se ha podido cargar la configuración del usuario.")
     }
 
+    sealed class Link(override val message: String) : AppError(message) {
+        object InvalidCode : Link("El código no es válido o ha caducado.")
+        object SelfLink : Link("No puedes vincularte contigo mismo.")
+        object CodeGenerationFailed : Link("No se ha podido generar el código de vinculación.")
+    }
+
     sealed class Location(override val message: String) : AppError(message) {
         object NotFound : Location("No se ha encontrado la ubicación.")
     }

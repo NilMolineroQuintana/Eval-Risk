@@ -19,12 +19,14 @@ import nil.eval.risk.data.EvalDatabase
 import nil.eval.risk.data.dao.ContextSnapshotDao
 import nil.eval.risk.data.repository.ActivityRepositoryImpl
 import nil.eval.risk.data.repository.AuthRepositoryImpl
+import nil.eval.risk.data.repository.LinkRepositoryImpl
 import nil.eval.risk.data.repository.LocationRepositoryImpl
 import nil.eval.risk.data.repository.PreferencesManager
 import nil.eval.risk.data.repository.TelemetryRepositoryImpl
 import nil.eval.risk.data.repository.UserRepositoryImpl
 import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.interfaces.AuthRepository
+import nil.eval.risk.domain.interfaces.LinkRepository
 import nil.eval.risk.domain.interfaces.LocationRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
 import nil.eval.risk.domain.interfaces.UserRepository
@@ -52,6 +54,14 @@ object AppModule {
         preferencesManager: PreferencesManager
     ): UserRepository =
         UserRepositoryImpl(auth, firestore, preferencesManager)
+
+    @Provides
+    @Singleton
+    fun provideLinkRepository(
+        auth: FirebaseAuth,
+        firestore: FirebaseFirestore
+    ): LinkRepository =
+        LinkRepositoryImpl(auth, firestore)
 
     @Provides
     @Singleton

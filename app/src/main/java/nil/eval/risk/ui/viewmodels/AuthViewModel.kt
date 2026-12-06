@@ -120,7 +120,7 @@ class AuthViewModel @Inject constructor(
             val dest = when {
                 config == null -> "login"
                 config.mode == UserConfig.MODE_SENIOR -> when {
-                    config.pin == null -> "qr/true"
+                    config.pin == null -> "pin/establish"
                     !telemetryManager.hasAllPermissions() -> "permissions"
                     else -> "mainsenior"
                 }
