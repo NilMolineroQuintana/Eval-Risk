@@ -3,6 +3,7 @@ package nil.eval.risk.data.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import nil.eval.risk.domain.model.ContextSnapshot
+import nil.eval.risk.domain.model.SnapshotTrigger
 import nil.eval.risk.domain.model.UserActivity
 
 @Entity(
@@ -26,6 +27,8 @@ data class ContextSnapshotEntity(
     val zoneLatitude: Double,
     val zoneLongitude: Double,
     val zoneRadius: Float,
+    val deviceId: String,
+    val trigger: String,
 )
 
 fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
@@ -46,6 +49,8 @@ fun ContextSnapshotEntity.toDomain() = ContextSnapshot(
     zoneLatitude = zoneLatitude,
     zoneLongitude = zoneLongitude,
     zoneRadius = zoneRadius,
+    deviceId = deviceId,
+    trigger = SnapshotTrigger.valueOf(trigger),
 )
 
 fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
@@ -66,4 +71,6 @@ fun ContextSnapshot.toEntity() = ContextSnapshotEntity(
     zoneLatitude = zoneLatitude,
     zoneLongitude = zoneLongitude,
     zoneRadius = zoneRadius,
+    deviceId = deviceId,
+    trigger = trigger.name,
 )

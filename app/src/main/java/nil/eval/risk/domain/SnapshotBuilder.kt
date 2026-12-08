@@ -3,6 +3,7 @@ package nil.eval.risk.domain
 import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.domain.model.ContextSnapshot
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.domain.model.SnapshotTrigger
 import nil.eval.risk.domain.model.UserActivity
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -25,6 +26,8 @@ fun buildSnapshot(
     lastActivity: ActivitySample?,
     batteryLevel: Int,
     charging: Boolean,
+    deviceId: String,
+    trigger: SnapshotTrigger,
     now: Long,
 ): ContextSnapshot {
     val distance = zone?.let { distanceMeters(latitude, longitude, it.latitude, it.longitude) } ?: -1f
@@ -56,6 +59,8 @@ fun buildSnapshot(
         zoneLatitude = zone?.latitude ?: 0.0,
         zoneLongitude = zone?.longitude ?: 0.0,
         zoneRadius = zone?.radius ?: -1f,
+        deviceId = deviceId,
+        trigger = trigger,
     )
 }
 

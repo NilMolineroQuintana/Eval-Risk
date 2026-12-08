@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.location.Location
 import android.os.BatteryManager
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -29,6 +30,7 @@ import nil.eval.risk.domain.interfaces.ActivityRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
 import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.domain.model.SnapshotTrigger
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -45,10 +47,16 @@ class TelemetryService : LifecycleService() {
 
     private var lastLocationTime = -1L
 
+    private var startPending = false
+
+    @SuppressLint("HardwareIds")
+    private fun deviceId(): String =
+        Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             result.lastLocation?.let { location ->
-                lifecycleScope.launch { onLocation(location) }
+                lifecycleScope.launch { onLocation(location, SnapshotTrigger.PERIODIC) }
             }
         }
     }
@@ -78,7 +86,7 @@ class TelemetryService : LifecycleService() {
         if (!telemetryManager.isRunning.value) {
             startLocationUpdates()
         } else if (intent?.action == ACTION_REFRESH) {
-            requestCurrentLocation()
+            requestCurrentLocation(SnapshotTrigger.GEOFENCE)
         }
         return START_STICKY
     }
@@ -103,26 +111,30 @@ class TelemetryService : LifecycleService() {
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, LOCATION_INTERVAL_MS)
             .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS)
             .build()
+        startPending = true
         locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
-        requestCurrentLocation()
+        requestCurrentLocation(SnapshotTrigger.START)
         activityRepository.start()
         telemetryManager.setRunning(true)
         Log.i(TAG, "startLocationUpdates: pidiendo ubicación cada ${LOCATION_INTERVAL_MS / 1000} s")
     }
 
     @SuppressLint("MissingPermission")
-    private fun requestCurrentLocation() {
+    private fun requestCurrentLocation(trigger: SnapshotTrigger) {
         locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { location ->
-                location?.let { lifecycleScope.launch { onLocation(it) } }
+                location?.let { lifecycleScope.launch { onLocation(it, trigger) } }
             }
     }
 
-    private suspend fun onLocation(location: Location) {
+    private suspend fun onLocation(location: Location, source: SnapshotTrigger) {
         if (location.time == lastLocationTime) {
             return
         }
         lastLocationTime = location.time
+
+        val trigger = if (startPending) SnapshotTrigger.START else source
+        startPending = false
 
         val now = System.currentTimeMillis()
 
@@ -150,6 +162,8 @@ class TelemetryService : LifecycleService() {
             batteryLevel = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                 .takeIf { it in 0..100 } ?: -1,
             charging = battery.isCharging,
+            deviceId = deviceId(),
+            trigger = trigger,
             now = now,
         )
 

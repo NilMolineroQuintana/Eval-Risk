@@ -18,4 +18,12 @@ data class ContextSnapshot(
     val zoneLatitude: Double,
     val zoneLongitude: Double,
     val zoneRadius: Float,
+    val deviceId: String,
+    val trigger: SnapshotTrigger,
 )
+
+enum class SnapshotTrigger {
+    PERIODIC,
+    START,
+    GEOFENCE,
+}

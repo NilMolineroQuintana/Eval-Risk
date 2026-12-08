@@ -1,6 +1,8 @@
 package nil.eval.risk
 
 import com.google.android.gms.location.DetectedActivity
+import nil.eval.risk.data.entity.toDomain
+import nil.eval.risk.data.entity.toEntity
 import nil.eval.risk.domain.ACTIVITY_MAX_AGE_MS
 import nil.eval.risk.domain.buildSnapshot
 import nil.eval.risk.domain.currentActivity
@@ -9,6 +11,7 @@ import nil.eval.risk.domain.freshActivityOrNull
 import nil.eval.risk.domain.hasMoved
 import nil.eval.risk.domain.model.ActivitySample
 import nil.eval.risk.domain.model.SafeZone
+import nil.eval.risk.domain.model.SnapshotTrigger
 import nil.eval.risk.domain.model.UserActivity
 import nil.eval.risk.receiver.toUserActivity
 import org.junit.Assert.assertEquals
@@ -30,6 +33,7 @@ class SnapshotBuilderTest {
         lastMovementAt: Long = 0L,
         lastActivity: ActivitySample? = null,
         charging: Boolean = false,
+        trigger: SnapshotTrigger = SnapshotTrigger.PERIODIC,
         now: Long = 10_000L,
     ) = buildSnapshot(
         latitude = latitude,
@@ -42,8 +46,27 @@ class SnapshotBuilderTest {
         lastActivity = lastActivity,
         batteryLevel = -1,
         charging = charging,
+        deviceId = "device-1",
+        trigger = trigger,
         now = now,
     )
+
+    @Test
+    fun guardaElDispositivoYElMotivo() {
+        val s = snapshot(insideLat, trigger = SnapshotTrigger.GEOFENCE)
+        assertEquals("device-1", s.deviceId)
+        assertEquals(SnapshotTrigger.GEOFENCE, s.trigger)
+    }
+
+    @Test
+    fun room_idaYVueltaConservaTodosLosCampos() {
+        val s = snapshot(
+            insideLat,
+            lastActivity = ActivitySample(UserActivity.WALKING, confidence = 80, timestamp = 9_000L),
+            trigger = SnapshotTrigger.START,
+        )
+        assertEquals(s, s.toEntity().toDomain())
+    }
 
     @Test
     fun guardaLaZonaUsadaYSiCarga() {
