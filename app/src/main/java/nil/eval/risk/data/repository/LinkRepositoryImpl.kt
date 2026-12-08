@@ -3,6 +3,7 @@ package nil.eval.risk.data.repository
 import android.util.Log
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
@@ -43,7 +44,7 @@ class LinkRepositoryImpl(
                             ref,
                             mapOf(
                                 "seniorUid" to uid,
-                                "createdAt" to now,
+                                "createdAt" to FieldValue.serverTimestamp(),
                                 "expiresAt" to Timestamp(Date(expiresAt)),
                             )
                         )
@@ -104,7 +105,7 @@ class LinkRepositoryImpl(
                                     "seniorUid" to seniorUid,
                                     "caregiverUid" to uid,
                                     "code" to code,
-                                    "createdAt" to System.currentTimeMillis(),
+                                    "createdAt" to FieldValue.serverTimestamp(),
                                 )
                             )
                             tx.update(ref, "claimedBy", uid)
