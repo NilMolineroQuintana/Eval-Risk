@@ -1,13 +1,15 @@
 package nil.eval.risk.ui.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import nil.eval.risk.AppError
 import nil.eval.risk.domain.interfaces.LinkRepository
@@ -35,20 +37,33 @@ class LocationViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val seniorUid = linkRepository.getLinkedSeniorUid()
-            if (seniorUid == null) {
-                _uiState.value = LocationUiState.NotLinked
-                return@launch
-            }
+            while (true) {
+                val seniorUid = linkRepository.getLinkedSeniorUid()
+                if (seniorUid == null) {
+                    _uiState.value = LocationUiState.NotLinked
+                    return@launch
+                }
 
-            _uiState.value = LocationUiState.Idle
-            telemetryRepository.observeSeniorStatus(seniorUid)
-                .catch { _uiState.value = LocationUiState.Error(AppError.Network.message) }
-                .collect { _status.value = it }
+                _uiState.value = LocationUiState.Idle
+                try {
+                    telemetryRepository.observeSeniorStatus(seniorUid).collect { _status.value = it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Se ha cortado la escucha del Senior", e)
+                    _uiState.value = LocationUiState.Error(AppError.Network.message)
+                    delay(RETRY_DELAY_MS)
+                }
+            }
         }
     }
 
     fun resetUiState() {
         _uiState.value = LocationUiState.Idle
+    }
+
+    companion object {
+        private const val TAG = "LocationViewModel"
+        private const val RETRY_DELAY_MS = 30_000L
     }
 }

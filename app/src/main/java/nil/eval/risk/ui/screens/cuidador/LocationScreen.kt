@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import nil.eval.risk.domain.model.SeniorStatus
 import nil.eval.risk.domain.model.UserActivity
 import nil.eval.risk.ui.viewmodels.LocationUiState
@@ -114,6 +113,9 @@ fun LocationScreen(navController: NavHostController, vm: LocationViewModel = hil
                 modifier = mod
             )
             val last = status
+            val boxModifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
             if (last?.latitude != null) {
                 val pattern = if (DateUtils.isToday(last.timestamp)) "HH:mm" else "dd/MM HH:mm"
                 InfoBox(
@@ -121,10 +123,10 @@ fun LocationScreen(navController: NavHostController, vm: LocationViewModel = hil
                     SimpleDateFormat(pattern, Locale.getDefault()).format(Date(last.timestamp)),
                     last.batteryLevel,
                     activityLabel(last.activity),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                    modifier = boxModifier
                 )
+            } else if (last != null) {
+                NoDataBox(modifier = boxModifier)
             }
         }
     }
@@ -147,6 +149,22 @@ fun InfoBox(accuracy: String, lastSeen: String, remainingBattery: Int, activity:
         InfoRow("Batería restante", "$remainingBattery%")
         InfoRow("Actividad actual", activity)
     }
+}
+
+@Composable
+fun NoDataBox(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+
+    Text(
+        "El Senior todavía no ha enviado ninguna ubicación.",
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(6.dp, shape)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+    )
 }
 
 @Composable
@@ -311,7 +329,7 @@ fun InfoBoxPreview() {
 }
 
 @Composable
-@Preview(showBackground = true)
-fun LocationScreenPreview() {
-    LocationScreen(rememberNavController())
+@Preview
+fun NoDataBoxPreview() {
+    NoDataBox()
 }

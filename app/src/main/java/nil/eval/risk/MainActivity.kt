@@ -288,6 +288,7 @@ fun BottomBar(navController: NavHostController) {
         BottomBarButton(
             onClick = {
                 navController.navigate("alerts") {
+                    popUpTo("alerts")
                     launchSingleTop = true
                 }
             },
@@ -299,6 +300,7 @@ fun BottomBar(navController: NavHostController) {
         BottomBarButton(
             onClick = {
                 navController.navigate("location") {
+                    popUpTo("alerts")
                     launchSingleTop = true
                 }
             },
