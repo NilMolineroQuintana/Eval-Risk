@@ -12,4 +12,6 @@ interface LinkRepository {
     fun deleteLinkCode(code: String)
 
     suspend fun linkWithCode(code: String): AppError
+
+    suspend fun getLinkedSeniorUid(): String?
 }

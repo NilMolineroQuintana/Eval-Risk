@@ -1,5 +1,7 @@
 package nil.eval.risk.ui.screens.cuidador
 
+import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,55 +15,118 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import nil.eval.risk.domain.model.SeniorStatus
+import nil.eval.risk.domain.model.UserActivity
+import nil.eval.risk.ui.viewmodels.LocationUiState
+import nil.eval.risk.ui.viewmodels.LocationViewModel
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraState
 import org.maplibre.compose.camera.rememberCameraState
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layers.FillLayer
+import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MapOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.OrnamentOptions
+import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Point
+import org.maplibre.spatialk.geojson.Polygon
 import org.maplibre.spatialk.geojson.Position
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
-fun LocationScreen(navController: NavHostController) {
+fun LocationScreen(navController: NavHostController, vm: LocationViewModel = hiltViewModel()) {
     val mod = Modifier.fillMaxSize()
 
-    val center = Position(longitude = 1.2, latitude = 41.6)
+    val context = LocalContext.current
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
+    val status by vm.status.collectAsStateWithLifecycle()
 
-    Box(
-        modifier = mod
-    ) {
-        GeofenceMap(
-            center = center,
-            radiusMeters = 250f,
+    LaunchedEffect(uiState) {
+        if (uiState is LocationUiState.Error) {
+            Toast.makeText(context, (uiState as LocationUiState.Error).message, Toast.LENGTH_SHORT).show()
+            vm.resetUiState()
+        }
+    }
+
+    when (uiState) {
+        LocationUiState.Loading -> Box(
+            contentAlignment = Alignment.Center,
             modifier = mod
-        )
-        InfoBox(
-            "1m",
-            "12:00",
-            100,
-            "Caminando",
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-        )
+        ) {
+            CircularProgressIndicator()
+        }
+        LocationUiState.NotLinked -> Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            modifier = mod.padding(24.dp)
+        ) {
+            Text(
+                "Todavía no hay ningún Senior vinculado.",
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center
+            )
+            Button(
+                onClick = { navController.navigate("qr/false") }
+            ) {
+                Text("Vincular")
+            }
+        }
+        else -> Box(
+            modifier = mod
+        ) {
+            SeniorMap(
+                status = status,
+                modifier = mod
+            )
+            val last = status
+            if (last?.latitude != null) {
+                val pattern = if (DateUtils.isToday(last.timestamp)) "HH:mm" else "dd/MM HH:mm"
+                InfoBox(
+                    "${last.gpsAccuracy.roundToInt()} m",
+                    SimpleDateFormat(pattern, Locale.getDefault()).format(Date(last.timestamp)),
+                    last.batteryLevel,
+                    activityLabel(last.activity),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                )
+            }
+        }
     }
 }
 
@@ -129,7 +194,6 @@ fun GeofenceMap(
                 )
             )
         )
-        // TODO: sustituir por una CircleLayer de MapLibre cuando la geovalla venga de Firebase
         GeofenceOverlay(
             radius = radiusDp,
             modifier = Modifier.align(Alignment.Center)
@@ -163,6 +227,76 @@ fun GeofenceOverlay(radius: Dp, modifier: Modifier = Modifier) {
             modifier = Modifier.size(40.dp)
         )
     }
+}
+
+@Composable
+fun SeniorMap(status: SeniorStatus?, modifier: Modifier = Modifier) {
+    val zone = status?.zone
+    val senior = if (status?.latitude != null && status.longitude != null) {
+        Position(longitude = status.longitude, latitude = status.latitude)
+    } else null
+    val center = senior
+        ?: zone?.let { Position(longitude = it.longitude, latitude = it.latitude) }
+        ?: Position(longitude = 1.2, latitude = 41.6)
+
+    val camera = rememberCameraState(
+        firstPosition = CameraPosition(target = center, zoom = 15.0)
+    )
+    LaunchedEffect(center) {
+        camera.animateTo(CameraPosition(target = center, zoom = camera.position.zoom))
+    }
+
+    val color = MaterialTheme.colorScheme.primary
+    val lineWidth = 2.dp
+    val lineWidthPx = with(LocalDensity.current) { lineWidth.toPx() }
+
+    MaplibreMap(
+        modifier = modifier,
+        baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+        cameraState = camera,
+        options = MapOptions(
+            ornamentOptions = OrnamentOptions(
+                isLogoEnabled = false,
+                isAttributionEnabled = true
+            )
+        )
+    ) {
+        if (zone != null) {
+            val zoneData = remember(zone) { GeoJsonData.Features(Polygon(zone.outline())) }
+            val zoneSource = rememberGeoJsonSource(zoneData)
+            FillLayer(
+                id = "safe-zone-fill",
+                source = zoneSource,
+                color = const(color),
+                opacity = const(0.12f)
+            )
+            LineLayer(
+                id = "safe-zone-line",
+                source = zoneSource,
+                color = const(color),
+                width = const(lineWidth),
+                dasharray = const(listOf(16f / lineWidthPx, 12f / lineWidthPx))
+            )
+        }
+        if (senior != null) {
+            val seniorSource = rememberGeoJsonSource(GeoJsonData.Features(Point(senior)))
+            CircleLayer(
+                id = "senior-position",
+                source = seniorSource,
+                color = const(color),
+                radius = const(8.dp),
+                strokeColor = const(Color.White),
+                strokeWidth = const(3.dp)
+            )
+        }
+    }
+}
+
+private fun activityLabel(activity: UserActivity): String = when (activity) {
+    UserActivity.STILL -> "Quieto"
+    UserActivity.WALKING -> "Caminando"
+    UserActivity.IN_VEHICLE -> "En vehículo"
+    UserActivity.UNKNOWN -> "Desconocida"
 }
 
 @Composable

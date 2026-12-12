@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import nil.eval.risk.AppError
 import nil.eval.risk.domain.interfaces.LinkRepository
 import nil.eval.risk.domain.model.LinkCode
@@ -119,6 +120,26 @@ class LinkRepositoryImpl(
         } catch (e: Exception) {
             Log.w(TAG, "Error al vincular con el código", e)
             AppError.Network
+        }
+    }
+
+    override suspend fun getLinkedSeniorUid(): String? {
+        val uid = firebaseAuth.currentUser?.uid ?: return null
+
+        return try {
+            val result = withTimeoutOrNull(TIMEOUT_MS) {
+                firestore.collection(LINKS)
+                    .whereEqualTo("caregiverUid", uid)
+                    .limit(1)
+                    .get()
+                    .await()
+            }
+            result?.documents?.firstOrNull()?.getString("seniorUid")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "No se ha podido consultar el Senior vinculado", e)
+            null
         }
     }
 
