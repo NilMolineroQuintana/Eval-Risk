@@ -1,0 +1,2 @@
+# httpx (para TestClient) ya viene con firebase-admin
+pytest==9.2.0
