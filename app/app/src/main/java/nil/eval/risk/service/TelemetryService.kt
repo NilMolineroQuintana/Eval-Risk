@@ -22,11 +22,14 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nil.eval.risk.data.repository.PreferencesManager
+import nil.eval.risk.domain.buildAlert
 import nil.eval.risk.domain.buildSnapshot
 import nil.eval.risk.domain.hasMoved
 import nil.eval.risk.domain.interfaces.ActivityRepository
+import nil.eval.risk.domain.interfaces.AlertRepository
 import nil.eval.risk.domain.interfaces.TelemetryRepository
 import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.SafeZone
@@ -42,6 +45,7 @@ class TelemetryService : LifecycleService() {
     @Inject lateinit var preferencesManager: PreferencesManager
     @Inject lateinit var activityRepository: ActivityRepository
     @Inject lateinit var userRepository: UserRepository
+    @Inject lateinit var alertRepository: AlertRepository
 
     private val TAG = "TelemetryService"
 
@@ -113,7 +117,7 @@ class TelemetryService : LifecycleService() {
             .build()
         startPending = true
         locationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
-        requestCurrentLocation(SnapshotTrigger.START)
+        requestCurrentLocation(SnapshotTrigger.PERIODIC)
         activityRepository.start()
         telemetryManager.setRunning(true)
         Log.i(TAG, "startLocationUpdates: pidiendo ubicación cada ${LOCATION_INTERVAL_MS / 1000} s")
@@ -170,7 +174,11 @@ class TelemetryService : LifecycleService() {
         if (snapshot.outTimestamp != preferencesManager.outTimestamp) {
             preferencesManager.outTimestamp = snapshot.outTimestamp
         }
+        val previous = telemetryRepository.observeLatest().first()
         telemetryRepository.save(snapshot)
+
+        buildAlert(previous, snapshot)?.let { alertRepository.savePending(it) }
+        alertRepository.sendPending()
     }
 
     private fun buildNotification(): Notification {

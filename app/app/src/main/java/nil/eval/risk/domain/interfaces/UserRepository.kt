@@ -11,5 +11,7 @@ interface UserRepository {
     suspend fun savePin(pin: String): AppError
     suspend fun getSafeZone(): SafeZone?
     suspend fun saveSafeZone(zone: SafeZone): AppError
+    suspend fun saveFcmFid(fid: String? = null): AppError
+    suspend fun clearFcmFid()
     fun clearLocalConfig()
 }

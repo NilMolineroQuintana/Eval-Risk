@@ -2,9 +2,11 @@ package nil.eval.risk.data.repository
 
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import com.google.firebase.installations.FirebaseInstallations
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import nil.eval.risk.AppError
@@ -16,7 +18,8 @@ import javax.inject.Inject
 class UserRepositoryImpl @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val preferencesManager: PreferencesManager
+    private val preferencesManager: PreferencesManager,
+    private val installations: FirebaseInstallations
 ) : UserRepository {
 
     private fun userDoc() = firebaseAuth.currentUser?.uid?.let {
@@ -74,6 +77,32 @@ class UserRepositoryImpl @Inject constructor(
         val result = save("safeZone", value)
         if (result == AppError.Ok) preferencesManager.safeZone = zone
         return result
+    }
+
+    override suspend fun saveFcmFid(fid: String?): AppError {
+        val id = fid ?: try {
+            installations.id.await()
+        } catch (e: Exception) {
+            Log.w("UserRepository", "No se ha podido obtener el FID", e)
+            return AppError.Network
+        }
+        return save("fcmFid", id)
+    }
+
+    override suspend fun clearFcmFid() {
+        val doc = userDoc() ?: return
+        try {
+            val fid = installations.id.await()
+            withTimeout(CLOUD_TIMEOUT_MS) {
+                firestore.runTransaction { transaction ->
+                    if (transaction.get(doc).getString("fcmFid") == fid) {
+                        transaction.update(doc, "fcmFid", FieldValue.delete())
+                    }
+                }.await()
+            }
+        } catch (e: Exception) {
+            Log.w("UserRepository", "No se ha podido borrar el FID de users/{uid}", e)
+        }
     }
 
     override fun clearLocalConfig() {

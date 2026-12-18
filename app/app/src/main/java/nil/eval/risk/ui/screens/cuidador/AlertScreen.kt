@@ -1,5 +1,9 @@
 package nil.eval.risk.ui.screens.cuidador
 
+import android.Manifest
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,21 +38,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
-
-data class Alert(
-    val title: String,
-    val description: String,
-    val time: String
-)
+import nil.eval.risk.domain.model.SeniorAlert
+import nil.eval.risk.ui.viewmodels.AlertViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
-fun AlertScreen(navController: NavHostController) {
-    val mockData = listOf(
-        Alert("Prueba", "Lorem ipsum dolor sit amet consectetur adipiscing elit class felis faucibus duis est, aptent proin lobortis risus imperdiet curabitur dui convallis bibendum cubilia.", "XX:XX"),
-        Alert("Emergencia", "Esto es una prueba de emergencia", "20:00"),
-    )
+fun AlertScreen(navController: NavHostController, vm: AlertViewModel = hiltViewModel()) {
+    val alerts by vm.alerts.collectAsState()
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        if (!vm.hasNotificationPermission()) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -61,13 +70,22 @@ fun AlertScreen(navController: NavHostController) {
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
-            for (alert in mockData) {
+            if (alerts.isEmpty()) {
+                Text(
+                    "No hay alertas",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 24.dp)
+                )
+            }
+            for (alert in alerts) {
                 AlertTab(alert)
             }
         }
         OutlinedButton(
             shape = RoundedCornerShape(12.dp),
-            onClick = { /*TODO*/ },
+            onClick = { vm.clear() },
+            enabled = alerts.isNotEmpty(),
             modifier = Modifier.padding(vertical = 12.dp)
         ) {
             Text(
@@ -79,7 +97,7 @@ fun AlertScreen(navController: NavHostController) {
 }
 
 @Composable
-fun AlertTab(alert: Alert) {
+fun AlertTab(alert: SeniorAlert) {
     var expanded by remember { mutableStateOf(false) }
     var canExpand by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
@@ -124,7 +142,7 @@ fun AlertTab(alert: Alert) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                alert.time,
+                formatAlertTime(alert.detectedAt),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -139,14 +157,22 @@ fun AlertTab(alert: Alert) {
     }
 }
 
-@Composable
-@Preview
-fun AlertTabPreview() {
-    AlertTab(Alert("Prueba", "Lorem ipsum dolor sit amet consectetur adipiscing elit class felis faucibus duis est, aptent proin lobortis risus imperdiet curabitur dui convallis bibendum cubilia.", "XX:XX"))
+fun formatAlertTime(timestamp: Long): String {
+    val pattern = if (DateUtils.isToday(timestamp)) "HH:mm" else "dd/MM"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(timestamp))
 }
 
 @Composable
-@Preview(showBackground = true)
-fun AlertScreenPreview() {
-    AlertScreen(rememberNavController())
+@Preview
+fun AlertTabPreview() {
+    AlertTab(
+        SeniorAlert(
+            id = "1",
+            title = "Ha salido de la zona segura",
+            description = "Está a 412 m del centro de la zona.",
+            riskLevel = "HIGH",
+            method = "rules",
+            detectedAt = System.currentTimeMillis(),
+        )
+    )
 }

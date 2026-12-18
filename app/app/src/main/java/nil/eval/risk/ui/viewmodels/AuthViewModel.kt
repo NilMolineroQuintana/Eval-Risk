@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nil.eval.risk.AppError
+import nil.eval.risk.domain.interfaces.AlertRepository
 import nil.eval.risk.domain.interfaces.AuthRepository
 import nil.eval.risk.domain.interfaces.UserRepository
 import nil.eval.risk.domain.model.UserConfig
@@ -51,6 +52,7 @@ fun checks(email: String, password: String, isRegister: Boolean = false): AuthUi
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
+    private val alertRepository: AlertRepository,
     private val telemetryManager: TelemetryManager
 ) : ViewModel() {
 
@@ -132,8 +134,12 @@ class AuthViewModel @Inject constructor(
     }
 
     fun logout() {
-        userRepository.clearLocalConfig()
-        authRepository.logout()
+        viewModelScope.launch {
+            userRepository.clearFcmFid()
+            alertRepository.clear()
+            userRepository.clearLocalConfig()
+            authRepository.logout()
+        }
     }
 
     fun recoverPassword(email: String) {
